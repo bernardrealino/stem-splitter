@@ -147,6 +147,16 @@
   .song .stars b { color: var(--gold); font-weight: inherit; }
   .song .stars.none { color: var(--muted); font-size: 12px; letter-spacing: 0; }
   [hidden] { display: none !important; }
+
+  /* credits */
+  .credits { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 36px; padding-top: 20px;
+             border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  .credits b { color: var(--text); font-weight: 600; }
+  a.donate { display: inline-flex; align-items: center; gap: .45em; padding: 7px 14px; border-radius: 99px; border: 1px solid #5a4a1f;
+             color: var(--gold); text-decoration: none; font-weight: 600; transition: background-color 150ms ease-out, border-color 150ms ease-out; }
+  a.donate:hover { background: #ffd16614; border-color: var(--gold); }
+  a.donate .ic:first-child { fill: currentColor; }
+  a.donate .ext { width: .9em; height: .9em; opacity: .7; }
 </style>
 </head>
 <body>
@@ -253,6 +263,14 @@
       </div>
     </div>
   </section>
+
+  <footer class="credits">
+    <span>Made by <b>Bernard Realino</b></span>
+    <a class="donate" href="https://saweria.co/bernardrealino" target="_blank" rel="noopener">
+      <svg class="ic" aria-hidden="true"><use href="/icons.svg#i-heart"/></svg>Support on Saweria
+      <svg class="ic ext" aria-hidden="true"><use href="/icons.svg#i-external-link"/></svg><span class="vh">(opens in a new tab)</span>
+    </a>
+  </footer>
 </main>
 
 <dialog class="modal" id="delDialog" aria-labelledby="delTitle">

@@ -1,5 +1,7 @@
 # Stem Splitter
 
+Made by **Bernard Realino**. If this helps you practise, you can support it on [Saweria](https://saweria.co/bernardrealino).
+
 Web app that splits a song into stems (vocals, drums, bass, other, optionally guitar and piano) with Meta's open-source **Demucs** model.
 
 ## Setup
@@ -69,3 +71,4 @@ Drop a `.mid` file on the home page and it opens straight in the practice game, 
 - `transcribe.py`: piano audio → `.mid` + note-chart JSON (`{t, d, p, v}` per note), run by `main.py` as a subprocess
 - `static/index.html`: splitter, stem player, piano roll, practice library, no build step
 - `static/play.html`: the practice game (Web MIDI, falling notes, scoring, calibration)
+- `static/icons.svg`: [Lucide](https://lucide.dev) icons (ISC License)

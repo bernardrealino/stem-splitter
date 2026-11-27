@@ -107,6 +107,14 @@
   .field .num { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; min-width: 34px; }
   .help { color: var(--muted); font-size: 12px; margin: 0; }
   .parts { display: grid; gap: 6px; }
+  .vh { position: absolute !important; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+  .psec.credits { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; }
+  .psec.credits b { color: var(--text); font-weight: 600; }
+  a.donate { display: inline-flex; align-items: center; gap: .4em; padding: 5px 12px; border-radius: 99px; border: 1px solid #5a4a1f;
+             color: var(--gold); text-decoration: none; font-weight: 600; transition: background-color 150ms ease-out, border-color 150ms ease-out; }
+  a.donate:hover { background: #ffd16614; border-color: var(--gold); }
+  a.donate .ic:first-child { fill: currentColor; }
+  a.donate .ext { width: .9em; height: .9em; opacity: .7; }
   .parts small { color: var(--muted); }
 
   /* ---- stage ---- */
@@ -261,6 +269,13 @@
       </fieldset></div>
     <label class="field"><span>Hand split</span><select id="split"></select></label>
     <div class="field"><span>Note names</span><label class="chk"><input type="checkbox" id="noteNames"> Show on falling notes</label></div>
+  </section>
+  <section class="psec credits">
+    <span>Made by <b>Bernard Realino</b></span>
+    <a class="donate" href="https://saweria.co/bernardrealino" target="_blank" rel="noopener">
+      <svg class="ic" aria-hidden="true"><use href="/icons.svg#i-heart"/></svg>Support on Saweria
+      <svg class="ic ext" aria-hidden="true"><use href="/icons.svg#i-external-link"/></svg><span class="vh">(opens in a new tab)</span>
+    </a>
   </section>
 </dialog>
 
