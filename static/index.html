@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stem Splitter</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e0e10; --panel: #17171a; --line: #2a2a30; --text: #ececf0; --muted: #9a9aa6;
+    --accent: #c0334d; --accent-2: #e5566f; --gold: #ffd166; --ring: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; accent-color: var(--accent); }
+  .vh { position: absolute !important; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+  :where(a, button, input, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  /* Lucide icons from the shared sprite: <svg class="ic"><use href="/icons.svg#i-NAME"></svg> */
+  .ic { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+  h2 .ic { color: var(--accent-2); margin-right: .35em; }
+  .stars .ic { width: 14px; height: 14px; fill: currentColor; stroke-width: 1.5; color: #3a3a42; vertical-align: -2px; }
+  .stars .ic.on { color: var(--gold); }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .drop { display: block; border: 2px dashed var(--line); border-radius: 12px; padding: 36px 20px; text-align: center; cursor: pointer;
+          transition: border-color 150ms ease-out, background-color 150ms ease-out; }
+  .drop.over, .drop:hover { border-color: var(--accent); background: #1d1416; }
+  .drop:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .drop.has-file { border-style: solid; border-color: #3a3a42; }
+  .drop strong { display: block; font-size: 17px; margin-bottom: 4px; }
+  .drop span { color: var(--muted); font-size: 13px; }
+  .drop .ic.big { width: 34px; height: 34px; display: block; margin: 0 auto 8px; color: var(--accent-2); }
+
+  /* goal cards (native radios) */
+  .goals { border: 0; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .goals legend { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; padding: 0; }
+  .goal { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px;
+          cursor: pointer; transition: border-color 150ms ease-out, background-color 150ms ease-out; }
+  .goal:hover { border-color: #4a4a55; }
+  .goal:has(input:checked) { border-color: var(--accent); background: #1d1416; }
+  .goal:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .goal input { grid-row: span 2; margin: 3px 0 0; }
+  .goal input:focus-visible { outline: none; }
+  .goal b { font-size: 15px; display: flex; align-items: center; gap: .45em; }
+  .goal b .ic { color: var(--accent-2); }
+  details.adv summary .ic { margin-right: .3em; }
+  .goal span { color: var(--muted); font-size: 13px; }
+  details.adv { margin-top: 14px; }
+  details.adv summary { cursor: pointer; color: var(--muted); font-size: 13px; width: fit-content; }
+  details.adv summary:hover { color: var(--text); }
+
+  /* progress steps */
+  .steps { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 6px; padding: 0; list-style: none; font-size: 13px; }
+  .steps li { color: var(--muted); padding: 3px 10px; border: 1px solid var(--line); border-radius: 99px; }
+  .steps li.now { color: var(--text); border-color: var(--accent); }
+  .steps li.done { color: #3ddc97; border-color: #285c45; }
+
+  /* range sliders: native input, styled track + fill synced from JS */
+  input[type=range] {
+    --track: .4rem; --thumb: 1rem; --fill: var(--accent); --rest: #34343c;
+    --slider-progress: calc((var(--control-value, 50) - var(--attr-min, 0)) / (var(--attr-max, 100) - var(--attr-min, 0)) * 100%);
+    appearance: none; margin: 0; padding: 0; border: 0; background: transparent; block-size: 1.6rem; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    block-size: var(--track); border-radius: 99px;
+    background: linear-gradient(to right, var(--fill) var(--slider-progress), var(--rest) var(--slider-progress));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; inline-size: var(--thumb); block-size: var(--thumb); border-radius: 50%;
+    margin-block-start: calc((var(--track) - var(--thumb)) / 2); background: #fff; border: 0;
+  }
+  input[type=range]::-moz-range-track { block-size: var(--track); border-radius: 99px; background: var(--rest); }
+  input[type=range]::-moz-range-progress { block-size: var(--track); border-radius: 99px; background: var(--fill); }
+  input[type=range]::-moz-range-thumb { inline-size: var(--thumb); block-size: var(--thumb); border-radius: 50%; background: #fff; border: 0; }
+  input[type=range]:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 4px; }
+
+  /* modal dialog */
+  dialog.modal { width: min(420px, 92vw); padding: 22px 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); }
+  dialog.modal:modal { overscroll-behavior: contain; }
+  dialog.modal::backdrop { background: #000b; overflow: hidden; overscroll-behavior: contain; }
+  dialog.modal h1 { margin: 0 0 8px; font-size: 19px; }
+  dialog.modal p { color: var(--muted); margin: 0 0 18px; }
+  dialog.modal .actions { display: flex; gap: 10px; justify-content: flex-end; }
+  button.danger { background: #8f1d33; }
+  button.danger:hover { background: #b0243f; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-top: 16px; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  select { background: #101013; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-size: 14px; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: .45em; font-family: inherit; background: var(--accent); color: #fff; border: 1px solid transparent; border-radius: 9px; padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+           transition: background-color 150ms ease-out, border-color 150ms ease-out, scale 120ms ease-out; }
+  button:hover { background: var(--accent-2); }
+  button:active { scale: .97; }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); font-weight: 500; }
+  button.ghost:hover { border-color: var(--muted); background: #ffffff08; }
+  button.ghost[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; scale: 1; }
+  button.big { padding: 12px 22px; font-size: 15px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 12px; }
+  .hidden { display: none !important; }
+  .bar { height: 8px; background: #0b0b0d; border-radius: 99px; overflow: hidden; margin: 14px 0 8px; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .4s; }
+  .err { color: #ff8b9b; white-space: pre-wrap; font-size: 13px; }
+
+  /* player */
+  .stem { display: grid; grid-template-columns: 170px 1fr; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+  .stem:first-of-type { border-top: 0; }
+  .stem .name { font-weight: 600; text-transform: capitalize; }
+  .stem .btns { display: flex; gap: 6px; margin: 6px 0; }
+  .stem .btns button { padding: 3px 9px; font-size: 12px; border-radius: 6px; }
+  .stem input[type=range] { width: 100%; }
+  .wave { position: relative; height: 56px; background: #101013; border-radius: 8px; overflow: hidden; cursor: pointer; }
+  .wave canvas { width: 100%; height: 100%; display: block; }
+  .stem.muted .wave { opacity: .3; }
+  .head { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; left: 0; }
+  .transport { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .time { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 110px; }
+  .dl { display: inline-flex; align-items: center; gap: .35em; color: var(--muted); font-size: 12px; text-decoration: none; }
+  .dl:hover { color: var(--text); }
+
+  /* piano -> MIDI */
+  .midi { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .midi h2 { font-size: 16px; margin: 0 0 10px; }
+  .roll { position: relative; height: 240px; background: #101013; border-radius: 8px; overflow: hidden; cursor: pointer; margin-top: 10px; }
+  .roll canvas { width: 100%; height: 100%; display: block; }
+  .chk { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+  .chk input { accent-color: var(--accent); }
+  a.btn { display: inline-flex; align-items: center; gap: .45em; background: var(--accent); color: #fff; border-radius: 9px; padding: 10px 18px; font-size: 14px; font-weight: 600; text-decoration: none;
+          transition: background-color 150ms ease-out; }
+  a.btn:hover { background: var(--accent-2); }
+  .midi.ready { border-top-color: var(--accent); }
+  .next { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px; border-radius: 12px; background: #1d1416; border: 1px solid #4a2029; margin-bottom: 12px; }
+  .next b { flex: 1; min-width: 200px; }
+
+  /* library */
+  #library { margin-bottom: 18px; }
+  #library h2 { font-size: 16px; margin: 0 0 6px; }
+  .song { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .song:first-of-type { border-top: 0; }
+  .song .n { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .song a.btn, .song button { padding: 5px 12px; font-size: 13px; border-radius: 7px; }
+  .song .tag { display: inline-flex; align-items: center; gap: .3em; font-size: 11px; font-weight: 700; color: var(--gold); border: 1px solid #5a4a1f; border-radius: 99px; padding: 0 8px; }
+  .song .stars { color: #3a3a42; font-size: 13px; letter-spacing: 1px; white-space: nowrap; }
+  .song .stars b { color: var(--gold); font-weight: inherit; }
+  .song .stars.none { color: var(--muted); font-size: 12px; letter-spacing: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stem Splitter</h1>
+  <p class="sub">Split any song into vocals, drums, bass and piano with AI, then practise the piano part on your MIDI keyboard.</p>
+
+  <section id="library" class="card hidden" aria-labelledby="libTitle">
+    <h2 id="libTitle"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-music"/></svg>Your practice songs</h2>
+    <div id="songs"></div>
+    <p class="hint">Songs converted to MIDI are kept here until you delete them.</p>
+  </section>
+
+  <!-- 1. Upload -->
+  <section id="upload" class="card" aria-label="Add a song">
+    <label id="drop" class="drop">
+      <svg class="ic big" aria-hidden="true"><use href="/icons.svg#i-upload"/></svg>
+      <strong id="dropTitle">Drop a song or a MIDI file here, or click to browse</strong>
+      <span id="dropSub">Audio: MP3, WAV, FLAC, M4A, OGG (up to <span id="maxMb">200</span> MB) &middot; MIDI: .mid to practise straight away</span>
+      <input id="file" type="file" accept="audio/*,.flac,.m4a,.opus,.mid,.midi,audio/midi" class="vh">
+    </label>
+
+    <fieldset class="goals">
+      <legend>What do you want to do?</legend>
+      <label class="goal"><input type="radio" name="goal" value="piano" checked>
+        <b><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-piano"/></svg>Practise the piano part</b>
+        <span>Splits 6 stems (incl. piano), then turns the piano into MIDI so you can play along on your keyboard.</span></label>
+      <label class="goal"><input type="radio" name="goal" value="stems">
+        <b><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-layers"/></svg>Just split the stems</b>
+        <span>Vocals, drums, bass and the rest, for remixing, karaoke or listening.</span></label>
+    </fieldset>
+
+    <details class="adv">
+      <summary><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-sliders-horizontal"/></svg>Advanced options</summary>
+      <div class="opts">
+        <label class="f">Model<select id="model"></select></label>
+        <label class="f">Stems
+          <select id="mode">
+            <option value="">All stems</option>
+            <option value="vocals">Vocals + instrumental</option>
+            <option value="drums">Drums + rest</option>
+            <option value="bass">Bass + rest</option>
+          </select>
+        </label>
+        <label class="f">Output format
+          <select id="fmt"><option value="mp3">MP3 320 kbps</option><option value="wav">WAV (lossless, large)</option></select>
+        </label>
+      </div>
+    </details>
+
+    <div class="row" style="margin-top:18px">
+      <button id="go" class="big" disabled>Choose a song first</button>
+      <span class="hint" id="device" style="margin:0"></span>
+    </div>
+  </section>
+
+  <!-- 2. Progress -->
+  <section id="progress" class="card hidden" aria-live="polite">
+    <ol class="steps" id="steps"></ol>
+    <strong id="pname"></strong>
+    <div class="bar"><i id="pbar"></i></div>
+    <div class="row"><span id="pmsg" class="hint" style="margin:0"></span></div>
+    <div id="perr" class="err"></div>
+    <div class="row" style="margin-top:12px"><button class="ghost hidden" id="retry"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-rotate-ccw"/></svg>Try again</button></div>
+  </section>
+
+  <!-- 3. Player -->
+  <section id="player" class="card hidden">
+    <div class="transport">
+      <button id="play"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-play"/></svg>Play</button>
+      <span class="time" id="time">0:00 / 0:00</span>
+      <span class="grow"></span>
+      <button class="ghost" id="mix"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-download"/></svg><span>Download mix</span></button>
+      <a class="dl" id="zip" href="#"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-file-archive"/></svg>All stems (.zip)</a>
+      <button class="ghost" id="again"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-plus"/></svg>New song</button>
+    </div>
+    <div id="stems"></div>
+    <p class="hint">Mute or solo stems and adjust their volume, then "Download mix" to export exactly what you hear (e.g. mute vocals for karaoke). Click a waveform to jump.</p>
+
+    <div class="midi" id="midiSec">
+      <h2><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-piano"/></svg>Piano &rarr; MIDI</h2>
+      <div class="next hidden" id="nextStep">
+        <b><svg class="ic" aria-hidden="true" style="color:#3ddc97"><use href="/icons.svg#i-check"/></svg> MIDI is ready. Plug in your keyboard and start practising.</b>
+        <a class="btn" id="practice2" href="#"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-keyboard-music"/></svg>Practice with keyboard</a>
+      </div>
+      <div class="row">
+        <label class="f">Stem<select id="midiStem"></select></label>
+        <button id="midiGo" style="align-self:flex-end"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-wand-sparkles"/></svg><span>Convert to MIDI</span></button>
+        <span id="midiMsg" class="hint grow" style="margin:0;align-self:flex-end"></span>
+      </div>
+      <p class="hint" id="midiTip"></p>
+      <div class="bar hidden" id="midiBarWrap"><i id="midiBar"></i></div>
+      <div id="midiErr" class="err"></div>
+      <div id="midiOut" class="hidden">
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="hearMidi"> Hear MIDI (synth)</label>
+          <span class="grow"></span>
+          <span class="hint" style="margin:0" id="midiCount"></span>
+          <a class="dl" id="midiDl" href="#"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-file-music"/></svg>Download .mid</a>
+          <a class="btn" id="practice" href="#"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-keyboard-music"/></svg>Practice with keyboard</a>
+        </div>
+        <div class="roll" id="rollBox"><canvas id="roll"></canvas></div>
+        <p class="hint">Solo the piano stem and turn on "Hear MIDI" to compare what was detected with what you hear. Click the roll to seek.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog class="modal" id="delDialog" aria-labelledby="delTitle">
+  <h1 id="delTitle">Delete this song?</h1>
+  <p id="delText">Its stems, MIDI and practice data will be removed.</p>
+  <form method="dialog" class="actions">
+    <button class="danger" value="delete"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-trash-2"/></svg>Delete</button>
+    <button class="ghost" value="cancel" autofocus>Keep it</button>
+  </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const icon = (name, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="/icons.svg#i-${name}"/></svg>`;
+let chosen = null, jobId = null, poll = null, autoMidi = false;
+
+// ---------- setup ----------
+fetch('/api/config').then(r => r.json()).then(c => {
+  $('model').innerHTML = c.models.map(m => `<option value="${m.id}">${m.label}</option>`).join('');
+  $('device').textContent = 'Runs on: ' + c.device;
+  $('maxMb').textContent = c.max_upload_mb;
+  applyGoal();
+});
+
+const goal = () => document.querySelector('input[name=goal]:checked').value;
+// the goal picks sensible defaults; Advanced options can still override them
+function applyGoal() {
+  const piano = goal() === 'piano';
+  $('model').value = piano ? 'htdemucs_6s' : 'htdemucs';
+  $('mode').value = '';
+  $('fmt').value = piano ? 'wav' : 'mp3';
+  updateGo();
+}
+document.querySelectorAll('input[name=goal]').forEach(r => r.onchange = applyGoal);
+const isMidiFile = f => !!f && /\.midi?$/i.test(f.name);
+function updateGo() {
+  const midiFile = isMidiFile(chosen);
+  // a MIDI file needs no AI processing, so the audio choices don't apply
+  document.querySelector('.goals').hidden = midiFile;
+  document.querySelector('details.adv').hidden = midiFile;
+  $('device').hidden = midiFile;
+  $('go').disabled = !chosen;
+  $('go').innerHTML = !chosen ? 'Choose a song first' : midiFile ? icon('keyboard-music') + 'Import &amp; practise'
+    : goal() === 'piano' ? icon('wand-sparkles') + 'Split &amp; convert piano' : icon('layers') + 'Split into stems';
+}
+
+const drop = $('drop'), fileIn = $('file');
+fileIn.onchange = () => pick(fileIn.files[0]);
+['dragover', 'dragenter'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', ev => pick(ev.dataTransfer.files[0]));
+function pick(f) {
+  if (!f) return;
+  chosen = f;
+  drop.classList.add('has-file');
+  $('dropTitle').textContent = f.name;
+  $('dropSub').textContent = isMidiFile(f)
+    ? 'MIDI file · opens straight in the practice game · click to choose a different file'
+    : `${(f.size / 1048576).toFixed(1)} MB · click to choose a different song`;
+  updateGo();
+}
+
+async function importMidi() {
+  const btn = $('go'), fd = new FormData();
+  fd.append('file', chosen);
+  btn.disabled = true; btn.textContent = 'Importing...';
+  try {
+    const r = await fetch('/api/import-midi', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || 'Import failed');
+    location.href = `/play.html?job=${j.id}`;
+  } catch (e) {
+    $('dropSub').textContent = e.message + ' · click to choose another file';
+    updateGo();
+  }
+}
+
+function setSteps(now) {
+  const names = autoMidi ? ['Upload', 'Split stems', 'Convert piano to MIDI', 'Practise'] : ['Upload', 'Split stems', 'Listen & download'];
+  $('steps').innerHTML = names.map((n, i) => `<li class="${i < now ? 'done' : i === now ? 'now' : ''}"${i === now ? ' aria-current="step"' : ''}>${i < now ? icon('check') + ' ' : ''}${n}</li>`).join('');
+}
+
+// ---------- upload + poll ----------
+$('go').onclick = () => {
+  if (isMidiFile(chosen)) return importMidi();
+  autoMidi = goal() === 'piano' && $('mode').value === '';
+  setSteps(0);
+  const fd = new FormData();
+  fd.append('file', chosen);
+  fd.append('model', $('model').value);
+  fd.append('fmt', $('fmt').value);
+  fd.append('two_stems', $('mode').value);
+  $('upload').classList.add('hidden');
+  $('library').classList.add('hidden');
+  $('progress').classList.remove('hidden');
+  $('pname').textContent = chosen.name;
+  $('perr').textContent = '';
+  $('retry').classList.add('hidden');
+  setProgress(0, 'Uploading...');
+
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/jobs');
+  xhr.upload.onprogress = e => { if (e.lengthComputable) setProgress(0, `Uploading... ${Math.round(e.loaded / e.total * 100)}%`); };
+  xhr.onload = () => {
+    if (xhr.status !== 200) return fail(JSON.parse(xhr.responseText || '{}').detail || 'Upload failed');
+    jobId = JSON.parse(xhr.responseText).id;
+    setSteps(1);
+    poll = setInterval(check, 1500);
+  };
+  xhr.onerror = () => fail('Could not reach the server');
+  xhr.send(fd);
+};
+
+function setProgress(p, msg) { $('pbar').style.width = (p * 100) + '%'; $('pmsg').textContent = msg; }
+function fail(msg) {
+  clearInterval(poll);
+  $('perr').textContent = msg;
+  $('retry').classList.remove('hidden');
+}
+$('retry').onclick = reset;
+
+async function check() {
+  try {
+    const r = await fetch('/api/jobs/' + jobId);
+    if (!r.ok) return fail((await r.json()).detail);
+    const j = await r.json();
+    if (j.status === 'error') return fail(j.message);
+    setProgress(j.progress, `${j.message} ${j.status === 'processing' ? Math.round(j.progress * 100) + '%' : ''}`);
+    if (j.status === 'done') { clearInterval(poll); loadPlayer(j); }
+  } catch { /* transient network error, keep polling */ }
+}
+
+// ---------- multitrack player (Web Audio) ----------
+let ctx, tracks = [], playing = false, startedAt = 0, offset = 0, duration = 0, raf = 0;
+
+async function loadPlayer(job) {
+  setProgress(1, 'Loading stems...');
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  tracks = [];
+  const list = $('stems'); list.innerHTML = '';
+  for (const file of job.stems) {
+    const buf = await fetch(`/api/jobs/${jobId}/stems/${encodeURIComponent(file)}`)
+      .then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
+    const gain = ctx.createGain(); gain.connect(ctx.destination);
+    const t = { name: file.replace(/\.[^.]+$/, '').replace(/_/g, ' '), buf, gain, vol: 1, mute: false, solo: false };
+    t.el = buildRow(t, file);
+    tracks.push(t); list.appendChild(t.el);
+    drawWave(t);
+  }
+  duration = Math.max(...tracks.map(t => t.buf.duration));
+  $('zip').href = `/api/jobs/${jobId}/zip`;
+  $('progress').classList.add('hidden');
+  $('player').classList.remove('hidden');
+  offset = 0; updateTime(); applyGains();
+  setupMidi(job);
+}
+
+function buildRow(t, file) {
+  const el = document.createElement('div'); el.className = 'stem';
+  el.innerHTML = `<div>
+      <div class="name">${t.name}</div>
+      <div class="btns"><button class="ghost m" aria-pressed="false" title="Silence this stem">${icon('volume-x')}Mute</button><button class="ghost s" aria-pressed="false" title="Hear only the soloed stems">${icon('headphones')}Solo</button></div>
+      <input type="range" min="0" max="1" step="0.01" value="1" aria-label="${t.name} volume">
+      <a class="dl" href="/api/jobs/${jobId}/stems/${encodeURIComponent(file)}" download>${icon('download')}Download</a>
+    </div>
+    <div class="wave" title="Click to jump here"><canvas></canvas><div class="head"></div></div>`;
+  el.querySelector('.m').onclick = e => { t.mute = !t.mute; e.currentTarget.setAttribute('aria-pressed', t.mute); applyGains(); };
+  el.querySelector('.s').onclick = e => { t.solo = !t.solo; e.currentTarget.setAttribute('aria-pressed', t.solo); applyGains(); };
+  const vol = el.querySelector('input');
+  setRange(vol);
+  vol.oninput = e => { t.vol = +e.target.value; setRange(vol); vol.setAttribute('aria-valuetext', Math.round(t.vol * 100) + '%'); applyGains(); };
+  el.querySelector('.wave').onclick = e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    seek(((e.clientX - r.left) / r.width) * duration);
+  };
+  return el;
+}
+
+// keeps the filled part of a styled range track in sync with its value
+function setRange(el) {
+  el.style.setProperty('--attr-min', el.min || 0);
+  el.style.setProperty('--attr-max', el.max || 100);
+  el.style.setProperty('--control-value', el.value);
+}
+
+function effectiveGain(t) {
+  const anySolo = tracks.some(x => x.solo);
+  const audible = anySolo ? t.solo : !t.mute;
+  return audible ? t.vol : 0;
+}
+function applyGains() {
+  tracks.forEach(t => {
+    t.gain.gain.setTargetAtTime(effectiveGain(t), ctx.currentTime, 0.015);
+    t.el.classList.toggle('muted', effectiveGain(t) === 0);
+  });
+}
+
+function drawWave(t) {
+  const c = t.el.querySelector('canvas'), dpr = devicePixelRatio || 1;
+  c.width = 800 * dpr; c.height = 56 * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const data = t.buf.getChannelData(0), step = Math.floor(data.length / 800) || 1;
+  g.fillStyle = '#c0334d';
+  for (let x = 0; x < 800; x++) {
+    let max = 0;
+    for (let i = 0; i < step; i += 16) max = Math.max(max, Math.abs(data[x * step + i] || 0));
+    const h = Math.max(1, max * 52);
+    g.fillRect(x, 28 - h / 2, 1, h);
+  }
+}
+
+function now() { return offset + (playing ? ctx.currentTime - startedAt : 0); }
+function start() {
+  tracks.forEach(t => {
+    t.src = ctx.createBufferSource(); t.src.buffer = t.buf; t.src.connect(t.gain);
+    t.src.start(0, offset);
+  });
+  startedAt = ctx.currentTime; playing = true; $('play').innerHTML = icon('pause') + 'Pause';
+  midiNext = chart ? chart.notes.findIndex(n => n.t >= offset) : -1;
+  if (midiNext < 0 && chart) midiNext = chart.notes.length;
+  tracks[0].src.onended = () => { if (playing && now() >= duration - 0.1) { stop(); offset = 0; updateTime(); } };
+  tick();
+}
+function stop() {
+  if (!playing) return;
+  offset = Math.min(now(), duration);
+  tracks.forEach(t => { t.src.onended = null; try { t.src.stop(); } catch {} });
+  stopVoices();
+  playing = false; cancelAnimationFrame(raf); $('play').innerHTML = icon('play') + 'Play';
+}
+function seek(sec) {
+  const was = playing; stop(); offset = Math.max(0, Math.min(sec, duration - 0.05));
+  was ? start() : updateTime();
+}
+function tick() { scheduleMidi(); updateTime(); raf = requestAnimationFrame(tick); }
+function fmt(s) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
+function updateTime() {
+  const t = Math.min(now(), duration);
+  $('time').textContent = `${fmt(t)} / ${fmt(duration)}`;
+  document.querySelectorAll('.head').forEach(h => h.style.left = (t / duration * 100) + '%');
+  drawRoll(t);
+}
+$('play').onclick = async () => { await ctx.resume(); playing ? stop() : start(); };
+
+// ---------- export the current mix as WAV ----------
+$('mix').onclick = async () => {
+  const btn = $('mix'), label = btn.querySelector('span'); btn.disabled = true; label.textContent = 'Rendering...';
+  const sr = tracks[0].buf.sampleRate, off = new OfflineAudioContext(2, Math.ceil(duration * sr), sr);
+  tracks.forEach(t => {
+    const s = off.createBufferSource(), g = off.createGain();
+    s.buffer = t.buf; g.gain.value = effectiveGain(t); s.connect(g); g.connect(off.destination); s.start();
+  });
+  const out = await off.startRendering();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(toWav(out)); a.download = 'mix.wav'; a.click();
+  btn.disabled = false; label.textContent = 'Download mix';
+};
+function toWav(buf) {
+  const ch = buf.numberOfChannels, n = buf.length, data = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const w = (o, s) => [...s].forEach((c, i) => data.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); data.setUint32(4, 36 + n * ch * 2, true); w(8, 'WAVEfmt ');
+  data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, ch, true);
+  data.setUint32(24, buf.sampleRate, true); data.setUint32(28, buf.sampleRate * ch * 2, true);
+  data.setUint16(32, ch * 2, true); data.setUint16(34, 16, true); w(36, 'data'); data.setUint32(40, n * ch * 2, true);
+  const chans = [...Array(ch).keys()].map(i => buf.getChannelData(i));
+  let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) {
+    const v = Math.max(-1, Math.min(1, chans[c][i])); data.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2;
+  }
+  return new Blob([data], { type: 'audio/wav' });
+}
+
+// ---------- piano -> MIDI ----------
+let chart = null, midiPoll = null, midiNext = 0, voices = [], midiGain = null;
+const ROLL_WINDOW = 6, ROLL_HEAD = 0.2; // seconds visible, playhead position (fraction from left)
+
+function setupMidi(job) {
+  chart = null; clearInterval(midiPoll);
+  const files = job.stems;
+  const pick = files.find(f => /^piano\./.test(f)) || files.find(f => /^other\./.test(f)) || files[0];
+  $('midiStem').innerHTML = files.map(f => `<option ${f === pick ? 'selected' : ''}>${f}</option>`).join('');
+  $('midiTip').textContent = files.some(f => /^piano\./.test(f))
+    ? 'Transcription takes roughly 1-3x the song length on CPU.'
+    : 'Tip: no piano stem here. Piano is inside "other" together with guitars and synths, so expect extra notes. The "6 stems" model gives a separate piano stem.';
+  $('midiOut').classList.add('hidden'); $('midiBarWrap').classList.add('hidden'); $('nextStep').classList.add('hidden');
+  $('midiSec').classList.remove('ready');
+  $('midiErr').textContent = ''; $('midiMsg').textContent = ''; $('midiGo').disabled = false; $('midiGo').querySelector('span').textContent = 'Convert to MIDI';
+  if (job.midi && job.midi.status === 'done') loadChart();
+  else if (job.midi && ['queued', 'processing'].includes(job.midi.status)) watchMidi();
+  else if (autoMidi && files.some(f => /^piano\./.test(f))) {
+    // "Practise the piano part" goal: go straight on to transcription
+    $('midiSec').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('midiGo').click();
+  }
+}
+
+$('midiGo').onclick = async () => {
+  const fd = new FormData(); fd.append('stem', $('midiStem').value);
+  $('midiErr').textContent = '';
+  const r = await fetch(`/api/jobs/${jobId}/midi`, { method: 'POST', body: fd });
+  if (!r.ok) { $('midiErr').textContent = (await r.json()).detail || 'Could not start'; return; }
+  $('midiOut').classList.add('hidden'); chart = null;
+  watchMidi();
+};
+
+function watchMidi() {
+  $('midiGo').disabled = true; $('midiBarWrap').classList.remove('hidden');
+  clearInterval(midiPoll);
+  midiPoll = setInterval(async () => {
+    try {
+      const r = await fetch('/api/jobs/' + jobId);
+      if (!r.ok) { clearInterval(midiPoll); return; }
+      const m = (await r.json()).midi;
+      $('midiBar').style.width = (m.progress * 100) + '%';
+      $('midiMsg').textContent = m.message + (m.status === 'processing' && m.progress > 0 ? ` ${Math.round(m.progress * 100)}%` : '');
+      if (m.status === 'error') { clearInterval(midiPoll); $('midiErr').textContent = m.message; $('midiMsg').textContent = ''; $('midiGo').disabled = false; }
+      if (m.status === 'done') { clearInterval(midiPoll); loadChart(); }
+    } catch { /* keep polling */ }
+  }, 1500);
+}
+
+async function loadChart() {
+  chart = await fetch(`/api/jobs/${jobId}/midi/json`).then(r => r.json());
+  const ps = chart.notes.map(n => n.p);
+  let lo = ps.length ? Math.min(...ps) : 48, hi = ps.length ? Math.max(...ps) : 72;
+  while (hi - lo < 24) { lo--; hi++; }
+  chart.lo = Math.max(21, lo - 2); chart.hi = Math.min(108, hi + 2);
+  $('midiBarWrap').classList.add('hidden'); $('midiMsg').textContent = ''; $('midiGo').disabled = false;
+  $('midiGo').querySelector('span').textContent = 'Convert again';
+  $('midiDl').href = `/api/jobs/${jobId}/midi/mid`;
+  $('practice').href = $('practice2').href = `/play.html?job=${jobId}`;
+  $('nextStep').classList.remove('hidden'); $('midiSec').classList.add('ready');
+  if (autoMidi) { autoMidi = false; $('nextStep').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  $('midiCount').textContent = `${chart.notes.length} notes`;
+  $('midiOut').classList.remove('hidden');
+  midiNext = chart.notes.findIndex(n => n.t >= now()); if (midiNext < 0) midiNext = chart.notes.length;
+  drawRoll(now());
+}
+
+const isBlack = p => [1, 3, 6, 8, 10].includes(p % 12);
+function drawRoll(t) {
+  if (!chart || $('midiOut').classList.contains('hidden')) return;
+  const c = $('roll'), box = $('rollBox'), dpr = devicePixelRatio || 1;
+  const W = box.clientWidth, H = box.clientHeight;
+  if (c.width !== W * dpr || c.height !== H * dpr) { c.width = W * dpr; c.height = H * dpr; }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const rows = chart.hi - chart.lo + 1, rh = H / rows, pxs = W / ROLL_WINDOW;
+  const t0 = t - ROLL_WINDOW * ROLL_HEAD, t1 = t0 + ROLL_WINDOW;
+  const y = p => (chart.hi - p) * rh;
+  g.clearRect(0, 0, W, H);
+  for (let p = chart.lo; p <= chart.hi; p++) {
+    if (isBlack(p)) { g.fillStyle = '#0b0b0d'; g.fillRect(0, y(p), W, rh); }
+    if (p % 12 === 0) { g.fillStyle = '#2a2a30'; g.fillRect(0, y(p) + rh - 1, W, 1); g.fillStyle = '#55555f'; g.font = '10px system-ui'; g.fillText('C' + (p / 12 - 1), 4, y(p) + rh - 3); }
+  }
+  for (const n of chart.notes) {
+    if (n.t > t1) break;
+    if (n.t + n.d < t0) continue;
+    const active = n.t <= t && t < n.t + n.d;
+    g.fillStyle = active ? '#ffd166' : `hsl(350, 65%, ${35 + n.v / 127 * 30}%)`;
+    g.fillRect((n.t - t0) * pxs, y(n.p) + 0.5, Math.max(2, n.d * pxs - 1), Math.max(2, rh - 1));
+  }
+  g.fillStyle = '#fff'; g.fillRect(W * ROLL_HEAD, 0, 2, H);
+}
+
+$('rollBox').onclick = e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  seek(now() + ((e.clientX - r.left) / r.width - ROLL_HEAD) * ROLL_WINDOW);
+};
+
+// simple synth so the transcription can be checked by ear
+function scheduleMidi() {
+  if (!chart || !playing || !$('hearMidi').checked) return;
+  if (!midiGain) { midiGain = ctx.createGain(); midiGain.gain.value = 0.5; midiGain.connect(ctx.destination); }
+  const horizon = now() + 0.25;
+  while (midiNext < chart.notes.length && chart.notes[midiNext].t < horizon) {
+    const n = chart.notes[midiNext++];
+    const at = startedAt + (n.t - offset);
+    if (at < ctx.currentTime - 0.05) continue;
+    const when = Math.max(at, ctx.currentTime), len = Math.min(n.d, 2) + 0.15;
+    const o = ctx.createOscillator(), env = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (n.p - 69) / 12);
+    const peak = 0.04 + (n.v / 127) * 0.14;
+    env.gain.setValueAtTime(0, when);
+    env.gain.linearRampToValueAtTime(peak, when + 0.005);
+    env.gain.exponentialRampToValueAtTime(0.0005, when + len);
+    o.connect(env); env.connect(midiGain);
+    o.start(when); o.stop(when + len + 0.05);
+    voices.push(o); o.onended = () => { voices = voices.filter(v => v !== o); };
+  }
+}
+function stopVoices() { voices.forEach(o => { try { o.stop(); } catch {} }); voices = []; }
+$('hearMidi').onchange = () => {
+  if (!$('hearMidi').checked) stopVoices();
+  else if (chart) { midiNext = chart.notes.findIndex(n => n.t >= now()); if (midiNext < 0) midiNext = chart.notes.length; }
+};
+
+// ---------- reset ----------
+function reset() {
+  stop(); clearInterval(poll); clearInterval(midiPoll);
+  // keep songs that are in the practice library; throw away everything else
+  if (jobId && !chart) fetch('/api/jobs/' + jobId, { method: 'DELETE' }).catch(() => {});
+  chart = null;
+  history.replaceState(null, '', '/');
+  jobId = null; chosen = null; fileIn.value = ''; autoMidi = false;
+  drop.classList.remove('has-file');
+  $('dropTitle').textContent = 'Drop a song or a MIDI file here, or click to browse';
+  $('dropSub').innerHTML = `Audio: MP3, WAV, FLAC, M4A, OGG (up to ${$('maxMb').textContent || 200} MB) &middot; MIDI: .mid to practise straight away`;
+  updateGo();
+  ['progress', 'player'].forEach(s => $(s).classList.add('hidden'));
+  $('upload').classList.remove('hidden');
+  loadLibrary();
+}
+$('again').onclick = reset;
+
+// ---------- practice library ----------
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function loadLibrary() {
+  const list = await fetch('/api/library').then(r => r.json()).catch(() => []);
+  $('library').classList.toggle('hidden', !list.length || !$('upload').offsetParent);
+  const best = id => { try { return JSON.parse(localStorage.getItem('ss.bestSummary.' + id)); } catch { return null; } };
+  $('songs').innerHTML = list.map(s => {
+    const b = best(s.id);
+    const score = b ? `<span class="stars" title="Best: ${b.grade}, ${b.acc}%">${[0, 1, 2].map(i => icon('star', i < b.stars ? 'on' : '')).join('')} ${b.grade}</span>`
+                    : '<span class="stars none">not played yet</span>';
+    return `<div class="song">
+      <span class="n" title="${esc(s.name)}">${esc(s.name)}</span>
+      ${s.kind === 'midi' ? `<span class="tag">${icon('music')}MIDI</span>` : ''}
+      ${score}
+      <span class="hint" style="margin:0">${s.notes ?? '?'} notes</span>
+      <a class="btn" href="/play.html?job=${s.id}">${icon('keyboard-music')}Practice</a>
+      ${s.kind === 'midi' ? '' : `<button class="ghost" data-open="${s.id}">${icon('audio-lines')}Open stems</button>`}
+      <button class="ghost" data-del="${s.id}" data-name="${esc(s.name)}" aria-label="Delete ${esc(s.name)}" title="Delete">${icon('trash-2')}</button>
+    </div>`;
+  }).join('');
+}
+$('songs').onclick = async e => {
+  const btn = e.target.closest('[data-open], [data-del]');   // clicks can land on the icon inside
+  if (!btn) return;
+  const open = btn.dataset.open, del = btn.dataset.del;
+  if (open) openJob(open);
+  if (del) {
+    const d = $('delDialog');
+    $('delTitle').textContent = `Delete "${btn.dataset.name}"?`;
+    d.dataset.id = del;
+    d.showModal();
+  }
+};
+$('delDialog').addEventListener('close', async () => {
+  const d = $('delDialog'), go = d.returnValue === 'delete';
+  d.returnValue = '';
+  if (!go) return;
+  await fetch('/api/jobs/' + d.dataset.id, { method: 'DELETE' });
+  for (const k of Object.keys(localStorage)) if (k.startsWith('ss.') && k.includes(d.dataset.id)) localStorage.removeItem(k);
+  loadLibrary();
+});
+async function openJob(id) {
+  const r = await fetch('/api/jobs/' + id);
+  if (!r.ok) { history.replaceState(null, '', '/'); loadLibrary(); return; }
+  const job = await r.json();
+  if (job.status !== 'done') { history.replaceState(null, '', '/'); loadLibrary(); return; }
+  jobId = id; history.replaceState(null, '', '/?job=' + id);
+  $('upload').classList.add('hidden'); $('library').classList.add('hidden');
+  $('progress').classList.remove('hidden'); $('pname').textContent = job.name; $('perr').textContent = '';
+  loadPlayer(job);
+}
+const openId = new URLSearchParams(location.search).get('job');
+if (openId) openJob(openId); else loadLibrary();
+</script>
+</body>
+</html>

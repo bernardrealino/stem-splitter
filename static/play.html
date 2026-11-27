@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice - Stem Splitter</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e0e10; --panel: #17171a; --line: #2a2a30; --text: #ececf0; --muted: #9a9aa6;
+    --accent: #c0334d; --accent-2: #e5566f; --rh: #4ea8ff; --lh: #3ddc97; --gold: #ffd166; --bad: #ff6b6b;
+    --ring: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+         display: flex; flex-direction: column; overflow: hidden; accent-color: var(--accent); }
+  kbd { font: 600 11.5px/1 system-ui, sans-serif; background: #26262c; border: 1px solid #3a3a42; border-bottom-width: 2px; border-radius: 5px; padding: 2px 6px; color: var(--text); }
+  [hidden] { display: none !important; }
+
+  /* Lucide icons from the shared sprite: <svg class="ic"><use href="/icons.svg#i-NAME"></svg> */
+  .ic { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+  .ic.lg { width: 1.4em; height: 1.4em; }
+  @media (prefers-reduced-motion: no-preference) { .ic.spin { animation: spin 900ms linear infinite; } }
+  @keyframes spin { to { rotate: 360deg; } }
+
+  /* ---- controls: hover, press and focus all look different ---- */
+  button { display: inline-flex; align-items: center; justify-content: center; gap: .45em; font: inherit; font-weight: 600; background: var(--accent); color: #fff; border: 1px solid transparent; border-radius: 9px;
+           padding: 7px 14px; cursor: pointer; transition: background-color 150ms ease-out, border-color 150ms ease-out, scale 120ms ease-out; }
+  button:hover { background: var(--accent-2); }
+  button:active { scale: .97; }
+  button.ghost { background: transparent; border-color: var(--line); color: var(--text); font-weight: 500; }
+  button.ghost:hover { border-color: var(--muted); background: #ffffff08; }
+  button.ghost[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: #ffd16612; }
+  button:disabled { opacity: .45; cursor: not-allowed; scale: 1; }
+  :where(a, button, input, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  select { font: inherit; background: #101013; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  select:disabled { opacity: .5; }
+  input[type=number] { font: inherit; width: 80px; background: #101013; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+  .chk { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+  .chk input { width: 16px; height: 16px; margin: 0; }
+
+  /* segmented control built from native radios */
+  .seg { display: inline-flex; gap: 2px; margin: 0; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: #101013; }
+  .seg legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .seg label { position: relative; display: inline-flex; align-items: center; gap: .4em; padding: 5px 12px; border-radius: 7px; cursor: pointer; color: var(--muted); font-weight: 500; white-space: nowrap;
+               transition: background-color 150ms ease-out, color 150ms ease-out; }
+  .seg label:hover { color: var(--text); background: #ffffff0a; }
+  .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .seg label:has(input:checked) { background: var(--accent); color: #fff; }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+  /* range sliders: native input, styled track + fill (fill synced from JS) */
+  input[type=range] {
+    --track: .4rem; --thumb: 1rem; --fill: var(--accent); --rest: #34343c;
+    --slider-progress: calc((var(--control-value, 50) - var(--attr-min, 0)) / (var(--attr-max, 100) - var(--attr-min, 0)) * 100%);
+    appearance: none; margin: 0; padding: 0; border: 0; background: transparent; block-size: 1.6rem; cursor: pointer; inline-size: 120px;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    block-size: var(--track); border-radius: 99px;
+    background: linear-gradient(to right, var(--fill) var(--slider-progress), var(--rest) var(--slider-progress));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; inline-size: var(--thumb); block-size: var(--thumb); border-radius: 50%;
+    margin-block-start: calc((var(--track) - var(--thumb)) / 2); background: #fff; border: 0;
+  }
+  input[type=range]::-moz-range-track { block-size: var(--track); border-radius: 99px; background: var(--rest); }
+  input[type=range]::-moz-range-progress { block-size: var(--track); border-radius: 99px; background: var(--fill); }
+  input[type=range]::-moz-range-thumb { inline-size: var(--thumb); block-size: var(--thumb); border-radius: 50%; background: #fff; border: 0; }
+  input[type=range]:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 4px; }
+
+  /* ---- top bar ---- */
+  .top { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  a.back { display: inline-flex; align-items: center; gap: .35em; color: var(--muted); text-decoration: none; font-size: 13px; }
+  a.back:hover { color: var(--text); text-decoration: underline; }
+  .title { font-weight: 700; font-size: 15px; max-width: 26vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { display: inline-flex; align-items: center; gap: .3em; font-size: 11px; font-weight: 700; color: var(--gold); border: 1px solid #5a4a1f; border-radius: 99px; padding: 1px 8px; }
+  .spacer { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; max-width: 260px; }
+  .chip span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #555; }
+  .dot.ok { background: var(--lh); box-shadow: 0 0 8px var(--lh); }
+  .dot.warn { background: var(--gold); }
+
+  /* ---- settings panel (non-modal dialog, light-dismiss) ---- */
+  #settings { width: min(380px, 94vw); max-height: calc(100vh - 70px); overflow: auto; padding: 0; border: 1px solid var(--line); border-radius: 14px;
+              background: var(--panel); color: var(--text); box-shadow: 0 18px 50px #000a; overscroll-behavior: contain; }
+  #settings:is(:popover-open, .\:popover-open) { animation: pop-fade 150ms ease-out both; }
+  @media (prefers-reduced-motion: no-preference) {
+    #settings:is(:popover-open, .\:popover-open) { animation: pop-grow 220ms ease-out both, pop-fade 150ms ease-out both; }
+  }
+  @keyframes pop-grow { from { scale: .96; } }
+  @keyframes pop-fade { from { opacity: 0; } }
+  @supports (position-area: block-end) {
+    #settings { inset: auto; margin: 6px 0 0; position-area: block-end span-inline-start; position-try-fallbacks: flip-inline; transform-origin: top right; }
+  }
+  .ph { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 6px; }
+  .ph h2 { margin: 0; font-size: 16px; }
+  .ph button { padding: 2px 10px; font-size: 18px; line-height: 1; }
+  .psec { padding: 10px 16px 14px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+  .psec:first-of-type { border-top: 0; }
+  .psec h3 { display: flex; align-items: center; gap: .5em; margin: 0; font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+  .field { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; }
+  .field > span:first-child { color: var(--muted); font-size: 13px; }
+  .field .val { display: flex; align-items: center; gap: 10px; }
+  .field .num { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; min-width: 34px; }
+  .help { color: var(--muted); font-size: 12px; margin: 0; }
+  .parts { display: grid; gap: 6px; }
+  .parts small { color: var(--muted); }
+
+  /* ---- stage ---- */
+  #stage { position: relative; flex: 1; min-height: 0; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: absolute; top: 12px; left: 14px; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .hud .score { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .hud .combo { font-size: 14px; color: var(--gold); min-height: 20px; font-weight: 700; }
+  .hud .line { color: var(--muted); font-size: 12.5px; }
+  .hud .line b { color: var(--text); font-weight: 600; }
+  .legend { display: flex; gap: 14px; margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .waitbox { position: absolute; top: 12px; right: 14px; text-align: right; pointer-events: none; }
+  .waitbox .big { font-size: 26px; font-weight: 800; color: var(--gold); }
+
+  /* "Ready?" card shown whenever the song is stopped */
+  .startcard { position: absolute; left: 50%; top: 42%; translate: -50% -50%; width: min(460px, 92%); background: #17171af2; border: 1px solid var(--line);
+               border-radius: 16px; padding: 22px 24px; box-shadow: 0 20px 60px #000c; }
+  .startcard h2 { margin: 0 0 4px; font-size: 20px; }
+  .startcard .best { margin: 0 0 14px; color: var(--muted); font-size: 13px; min-height: 1em; }
+  .startcard .best b { color: var(--gold); }
+  .startcard .best .ic { width: 15px; height: 15px; fill: currentColor; stroke-width: 1.5; color: #3a3a42; vertical-align: -2px; }
+  .startcard .best .ic.on { color: var(--gold); }
+  .steps { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
+  .steps li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; }
+  .steps .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: #2a2a30; color: var(--muted); }
+  .steps li.done .n { background: var(--lh); color: #0b2a1d; }
+  .steps .n .ic { display: none; width: 15px; height: 15px; stroke-width: 3; }
+  .steps li.done .n .ic { display: block; }
+  .steps li.done .n .num { display: none; }
+  .steps b { display: block; font-size: 14px; }
+  .steps small { color: var(--muted); font-size: 12.5px; }
+  .steps button { padding: 5px 11px; font-size: 12.5px; }
+  .startcard .go { width: 100%; padding: 11px; font-size: 15px; }
+  .startcard .tip { margin: 12px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+  .startcard.compact .steps { display: none; }
+
+  /* ---- transport ---- */
+  footer { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--line); flex-wrap: wrap; }
+  #playBtn { min-width: 108px; font-size: 14px; }
+  .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+  .seekwrap { position: relative; flex: 1; min-width: 200px; display: flex; align-items: center; }
+  .seekwrap input { inline-size: 100%; --track: .5rem; --thumb: 1.05rem; }
+  .seekwrap .loop { position: absolute; top: 50%; translate: 0 -50%; height: 14px; border-radius: 4px; background: #ffd16640;
+                    border-inline: 2px solid var(--gold); pointer-events: none; display: none; }
+  .grp { display: flex; align-items: center; gap: 6px; }
+  .grp > span { display: inline-flex; align-items: center; gap: .35em; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .grp button { padding: 6px 10px; font-size: 12.5px; }
+
+  /* ---- modal dialogs ---- */
+  dialog.modal { width: min(480px, 92vw); padding: 24px 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); }
+  dialog.modal:modal { overscroll-behavior: contain; }
+  dialog.modal::backdrop { background: #000b; overflow: hidden; overscroll-behavior: contain; }
+  dialog.modal h1 { margin: 0 0 8px; font-size: 20px; }
+  dialog.modal p { color: var(--muted); margin: 6px 0 14px; }
+  dialog.modal .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  #loading { text-align: center; }
+  #loading progress { width: 100%; height: 8px; margin-top: 10px; }
+  .stats { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; margin: 14px 0 6px; font-variant-numeric: tabular-nums; }
+  .stats b { text-align: right; }
+  .beat { width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--line); margin: 14px auto; display: grid; place-items: center;
+          font: 800 24px system-ui; color: var(--muted); transition: background-color 60ms, border-color 60ms; }
+  .beat.on { background: var(--gold); border-color: var(--gold); color: #3a2a00; }
+  .beat.tap { border-color: var(--lh); }
+
+  /* results */
+  .grade { display: flex; align-items: center; gap: 18px; margin: 6px 0 4px; }
+  .grade .letter { font: 900 64px/1 system-ui; width: 84px; height: 84px; border-radius: 18px; display: grid; place-items: center; background: #1f1f25; }
+  .grade .stars { display: flex; gap: 6px; color: #3a3a42; }
+  .grade .stars .ic { width: 30px; height: 30px; fill: currentColor; stroke-width: 1.5; }
+  .grade .stars .ic.on { color: var(--gold); }
+  .grade .sub { color: var(--muted); font-size: 13px; }
+  @media (prefers-reduced-motion: no-preference) {
+    #results[open] .letter { animation: grade-in 500ms linear(0, .5 20%, 1.12 45%, .97 70%, 1) both; }
+  }
+  @keyframes grade-in { from { scale: .4; opacity: 0; } }
+  .strip { display: flex; gap: 2px; height: 22px; margin: 6px 0 4px; }
+  .strip span { flex: 1; border-radius: 3px; min-width: 3px; }
+  .striplbl { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; }
+  .trouble { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #1d1416; border: 1px solid #4a2029; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .trouble span { flex: 1; min-width: 180px; font-size: 13px; }
+  .trouble button { padding: 6px 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" id="back" href="/"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-arrow-left"/></svg>Songs</a>
+  <span class="title" id="title">Loading...</span>
+  <span class="badge" id="kindBadge" hidden><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-music"/></svg>MIDI</span>
+  <fieldset class="seg" title="Play: scored in real time. Wait for me: the song waits until you play each note.">
+    <legend>Mode</legend>
+    <label><input type="radio" name="mode" value="play"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-target"/></svg>Play</label>
+    <label><input type="radio" name="mode" value="wait"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-hourglass"/></svg>Wait for me</label>
+  </fieldset>
+  <fieldset class="seg" title="Which hand you play. The other hand is shown in grey and not scored.">
+    <legend>Hands</legend>
+    <label><input type="radio" name="hands" value="left"> Left</label>
+    <label><input type="radio" name="hands" value="both"> Both</label>
+    <label><input type="radio" name="hands" value="right"> Right</label>
+  </fieldset>
+  <span class="spacer"></span>
+  <button class="ghost chip" id="midiChip" popovertarget="settings" title="Keyboard connection">
+    <span class="dot" id="midiDot"></span><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-keyboard-music"/></svg><span id="midiLabel">Checking keyboard...</span>
+  </button>
+  <button class="ghost" id="settingsBtn" popovertarget="settings"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-settings"/></svg>Settings</button>
+</header>
+
+<dialog id="settings" popover aria-labelledby="settingsTitle">
+  <div class="ph">
+    <h2 id="settingsTitle">Settings</h2>
+    <button class="ghost" popovertarget="settings" popovertargetaction="hide" aria-label="Close settings"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-x"/></svg></button>
+  </div>
+  <section class="psec">
+    <h3><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-keyboard-music"/></svg>Keyboard</h3>
+    <label class="field"><span>MIDI input</span><select id="midiIn"><option value="">All MIDI inputs</option></select></label>
+    <div class="field"><span>Timing offset</span>
+      <span class="val"><span id="latency" class="num"></span><button class="ghost" id="calibOpen" type="button"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-timer"/></svg>Calibrate...</button></span></div>
+    <p class="help">No keyboard? Computer keys <kbd>A</kbd>&ndash;<kbd>K</kbd> play one octave, <kbd>Z</kbd>/<kbd>X</kbd> change octave.</p>
+  </section>
+  <section class="psec">
+    <h3><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-volume-2"/></svg>Sound</h3>
+    <label class="field" id="backingRow"><span>Backing band</span><span class="val"><input type="range" id="backingVol" min="0" max="1" step="0.01"><span class="num" id="backingNum"></span></span></label>
+    <label class="field" id="guideRow"><span>Guide piano</span><span class="val"><input type="range" id="guideVol" min="0" max="1" step="0.01"><span class="num" id="guideNum"></span></span></label>
+    <label class="field" title="The notes you should play, as a quiet guide"><span>Your part</span><span class="val"><input type="range" id="guideSynthVol" min="0" max="1" step="0.01"><span class="num" id="guideSynthNum"></span></span></label>
+    <label class="field" title="The hand or tracks you are not practising"><span>Other parts</span><span class="val"><input type="range" id="accompSynthVol" min="0" max="1" step="0.01"><span class="num" id="accompSynthNum"></span></span></label>
+    <p class="help">Played by the built-in synth. "Your part" is a quiet guide of the notes you should play (silent in Wait mode); set it to 0% to hear only yourself.</p>
+    <div class="field" id="metroRow"><span>Metronome</span>
+      <span class="val"><label class="chk"><input type="checkbox" id="metro"> On</label><input type="range" id="metroVol" min="0" max="1" step="0.01" aria-label="Metronome volume"></span></div>
+  </section>
+  <section class="psec" id="partsSec" hidden>
+    <h3><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-layers"/></svg>Parts &amp; hands</h3>
+    <div class="field" id="handByRow"><span>Hands from</span>
+      <fieldset class="seg"><legend>Hands from</legend>
+        <label><input type="radio" name="handBy" value="track"> MIDI tracks</label>
+        <label><input type="radio" name="handBy" value="split"> Split key</label>
+      </fieldset></div>
+    <div class="parts" id="partsList"></div>
+    <p class="help">Unticked parts are hidden and not scored. The synth can still play them as accompaniment.</p>
+  </section>
+  <section class="psec">
+    <h3><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-sliders-horizontal"/></svg>Display</h3>
+    <div class="field"><span>Note speed</span>
+      <fieldset class="seg"><legend>Note speed</legend>
+        <label><input type="radio" name="look" value="4"> Slow</label>
+        <label><input type="radio" name="look" value="3"> Normal</label>
+        <label><input type="radio" name="look" value="2"> Fast</label>
+      </fieldset></div>
+    <div class="field"><span>Keyboard</span>
+      <fieldset class="seg"><legend>Keyboard range</legend>
+        <label><input type="radio" name="keys" value="fit"> Fit song</label>
+        <label><input type="radio" name="keys" value="88"> All 88</label>
+      </fieldset></div>
+    <label class="field"><span>Hand split</span><select id="split"></select></label>
+    <div class="field"><span>Note names</span><label class="chk"><input type="checkbox" id="noteNames"> Show on falling notes</label></div>
+  </section>
+</dialog>
+
+<main id="stage">
+  <canvas id="cv" aria-label="Falling notes and keyboard"></canvas>
+  <div class="hud">
+    <div class="score" id="score">0</div>
+    <div class="combo" id="combo"></div>
+    <div class="line">Accuracy <b id="acc">-</b> &middot; Perfect <b id="nPerfect">0</b> &middot; Good <b id="nGood">0</b> &middot; Miss <b id="nMiss">0</b> &middot; Wrong <b id="nWrong">0</b></div>
+    <div class="line" id="timing"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="waitbox" id="waitbox" aria-live="polite"></div>
+
+  <section class="startcard" id="startCard" aria-labelledby="startTitle" hidden>
+    <h2 id="startTitle">Ready to play?</h2>
+    <p class="best" id="bestLine"></p>
+    <ol class="steps">
+      <li id="stepMidi"><span class="n"><span class="num">1</span><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-check"/></svg></span><span><b>Connect your keyboard</b><small id="stepMidiTxt">USB cable to the PC, then allow MIDI when the browser asks.</small></span><svg class="ic lg" aria-hidden="true" style="color:var(--muted)"><use href="/icons.svg#i-usb"/></svg></li>
+      <li id="stepCal"><span class="n"><span class="num">2</span><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-check"/></svg></span><span><b>Calibrate timing</b><small id="stepCalTxt">Tap along to a click once so scoring is fair.</small></span>
+        <button class="ghost" id="calibOpen2" type="button"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-timer"/></svg>Calibrate</button></li>
+      <li><span class="n"><span class="num">3</span></span><span><b>Play the notes as they reach the red line</b><small>Blue = right hand, green = left hand.</small></span><svg class="ic lg" aria-hidden="true" style="color:var(--muted)"><use href="/icons.svg#i-piano"/></svg></li>
+    </ol>
+    <button class="go" id="bigStart"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-play"/></svg>Start</button>
+    <p class="tip"><kbd>Space</kbd> start / pause &middot; Loop repeats a hard part &middot; slow it down with Speed</p>
+  </section>
+</main>
+
+<footer>
+  <button id="playBtn" disabled><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-play"/></svg>Start</button>
+  <button class="ghost" id="restart" title="Back to the start (or loop start)" aria-label="Restart"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-rotate-ccw"/></svg></button>
+  <span class="time" id="timeNow">0:00</span>
+  <div class="seekwrap">
+    <div class="loop" id="seekLoop"></div>
+    <input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="Song position">
+  </div>
+  <span class="time" id="timeTotal">0:00</span>
+  <div class="grp" role="group" aria-label="Loop a section">
+    <span><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-repeat"/></svg>Loop</span>
+    <button class="ghost" id="setA" aria-pressed="false" title="Loop from the current position"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-flag"/></svg><span>Set start</span></button>
+    <button class="ghost" id="setB" aria-pressed="false" title="Loop until the current position"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-flag-triangle-right"/></svg><span>Set end</span></button>
+    <button class="ghost" id="clearLoop" disabled aria-label="Clear loop" title="Clear loop"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-x"/></svg></button>
+  </div>
+  <div class="grp" role="group" aria-label="Speed">
+    <span><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-gauge"/></svg>Speed</span>
+    <select id="speed" aria-label="Playback speed"></select>
+    <button class="ghost" id="autoSpeed" aria-pressed="false" title="While looping: go 5% faster after every pass with 90% or better"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-trending-up"/></svg>Auto</button>
+  </div>
+</footer>
+
+<dialog class="modal" id="loading" closedby="none" aria-labelledby="loadMsg">
+  <svg class="ic spin" aria-hidden="true" style="width:34px;height:34px;color:var(--accent);margin-bottom:8px" id="loadSpin"><use href="/icons.svg#i-loader-circle"/></svg>
+  <h1 id="loadMsg">Loading song...</h1>
+  <progress id="loadProg"></progress>
+  <p id="loadSub"></p>
+</dialog>
+
+<dialog class="modal" id="calibBox" aria-labelledby="calTitle">
+  <h1 id="calTitle">Calibrate timing</h1>
+  <p id="calibMsg"></p>
+  <div class="beat" id="beat" aria-hidden="true"></div>
+  <p class="help">Fine-tune by hand: <input type="number" id="calibManual" step="5" aria-label="Timing offset in milliseconds"> ms
+    (higher if notes are judged late)</p>
+  <form method="dialog" class="actions">
+    <button class="ghost" value="close">Done</button>
+    <button type="button" id="calibStart" autofocus><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-timer"/></svg>Start clicks</button>
+  </form>
+</dialog>
+
+<dialog class="modal" id="results" aria-labelledby="resTitle">
+  <h1 id="resTitle">Song complete</h1>
+  <div class="grade">
+    <div class="letter" id="resGrade">A</div>
+    <div><div class="stars" id="resStars"></div><div class="sub" id="resBest"></div></div>
+  </div>
+  <div class="stats" id="resStats"></div>
+  <div id="resStripBox">
+    <div class="help">Where the mistakes were</div>
+    <div class="strip" id="resStrip"></div>
+    <div class="striplbl"><span id="stripFrom"></span><span id="stripTo"></span></div>
+  </div>
+  <div class="trouble" id="trouble" hidden>
+    <span id="troubleTxt"></span>
+    <button type="button" id="troubleBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-repeat"/></svg>Practise this part</button>
+  </div>
+  <form method="dialog" class="actions">
+    <button class="ghost" value="close">Close</button>
+    <button value="again" autofocus><svg class="ic" aria-hidden="true"><use href="/icons.svg#i-rotate-ccw"/></svg>Play again</button>
+  </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const jobId = new URLSearchParams(location.search).get('job');
+const icon = (name, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="/icons.svg#i-${name}"/></svg>`;
+
+const PERFECT = 0.035, GOOD = 0.08;  // real seconds either side of the note
+const WAIT_EARLY = 0.3;              // wait mode accepts presses this early
+const GROUP_WIN = 0.08;              // notes this close together form one chord
+const LEAD_IN = 2;                   // real seconds of count-in when starting
+const KB_H = 110;                    // keyboard height in px
+const SPEEDS = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1];
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const noteName = p => NAMES[p % 12] + (Math.floor(p / 12) - 1);
+const isBlack = p => [1, 3, 6, 8, 10].includes(p % 12);
+const COL = { R: '#4ea8ff', Rb: '#2f7fd0', L: '#3ddc97', Lb: '#25a874', hit: '#ffd166', miss: '#6e2833', off: '#34343d', skip: '#2c2c34' };
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('ss.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('ss.' + k, JSON.stringify(v)); } catch {} },
+};
+const settings = Object.assign({ mode: 'play', hands: 'both', split: 60, look: 3, keys: 'fit', backing: 0.9, guide: 0.25,
+                                 midiIn: '', metro: false, metroVol: 0.5, noteNames: true },
+                               store.get('settings', {}));
+let song = {};                 // per-song settings (parts, handBy, synth volumes, speed, autoSpeed)
+let calibMs = store.get('calibMs', 0);
+let calibrated = store.get('calibMs', null) !== null;
+
+// audio
+let ctx, backing = null, guide = null, backingGain, guideGain, guideSynthGain, accompSynthGain, metroGain, srcs = [], duration = 0;
+let playing = false, waiting = false, startedAt = 0, offset = 0, rate = 1, isMidiSong = false;
+// chart + judging
+let chart, notes = [], targets = [], groups = [], missPtr = 0, waitIdx = 0, cleanRun = true;
+let stats;
+let loopA = null, loopB = null;
+// synth + metronome scheduling
+let synthIdx = 0, metroIdx = 0, voices = [];
+// input + visuals
+const held = new Map();        // pitch -> 'ok' | 'wrong' | 'free'
+const glow = new Map();        // pitch -> {until, color}
+let flashes = [], sparks = [], keyGeo = {}, keyLo = 21, keyHi = 108, lastFrame = performance.now();
+let calibrating = null, midiCount = 0, seekDragging = false;
+
+// ---------- loading ----------
+function fatal(msg) {
+  $('loadMsg').textContent = msg;
+  $('loadProg').hidden = true;
+  $('loadSpin').innerHTML = '<use href="/icons.svg#i-circle-alert"/>';
+  $('loadSpin').classList.remove('spin');
+  $('loadSub').innerHTML = `<a class="back" href="/">${icon('arrow-left')}Back to your songs</a>`;
+  if (!$('loading').open) $('loading').showModal();
+}
+$('loading').addEventListener('cancel', e => e.preventDefault()); // nothing to go back to while loading
+
+async function init() {
+  $('loading').showModal();
+  if (!jobId) return fatal('No song selected.');
+  const r = await fetch('/api/jobs/' + jobId).catch(() => null);
+  if (!r || !r.ok) return fatal('Song not found. It may have been deleted.');
+  const job = await r.json();
+  if (!job.midi || job.midi.status !== 'done') return fatal('Convert this song to MIDI first.');
+  isMidiSong = job.kind === 'midi';
+  document.title = job.name + ' - Practice';
+  $('title').textContent = job.name; $('title').title = job.name;
+  $('back').href = isMidiSong ? '/' : '/?job=' + jobId;
+  $('kindBadge').hidden = !isMidiSong;
+
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  chart = await fetch(`/api/jobs/${jobId}/midi/json`).then(r => r.json());
+  const bufs = [], prog = $('loadProg');
+  prog.max = Math.max(1, job.stems.length); prog.value = 0;
+  for (let i = 0; i < job.stems.length; i++) {
+    const f = job.stems[i];
+    $('loadMsg').textContent = `Loading audio ${i + 1} of ${job.stems.length}...`;
+    const b = await fetch(`/api/jobs/${jobId}/stems/${encodeURIComponent(f)}`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
+    bufs.push([f, b]); prog.value = i + 1;
+  }
+  guide = (bufs.find(([f]) => f === job.midi.stem) || [])[1] || null;
+  backing = mixDown(bufs.filter(([f]) => f !== job.midi.stem).map(([, b]) => b));
+  duration = Math.max(chart.duration || 0, backing ? backing.duration : 0, guide ? guide.duration : 0);
+  const bus = () => { const gn = ctx.createGain(); gn.connect(ctx.destination); return gn; };
+  backingGain = bus(); guideGain = bus(); guideSynthGain = bus(); accompSynthGain = bus(); metroGain = bus();
+
+  // per-song settings, with defaults that suit the kind of song:
+  // MIDI-only songs have no audio, so the synth is their sound; audio songs use their stems instead
+  song = Object.assign({ guideSynth: isMidiSong ? 0.45 : 0, accompSynth: isMidiSong ? 0.7 : 0,
+                         speed: 1, autoSpeed: false, handBy: chart.hands ? 'track' : 'split', hidden: [] },
+                       store.get('song.' + jobId, {}));
+  delete song.synth;  // replaced by the two volumes above
+  rate = isMidiSong ? song.speed : 1;
+
+  initControls();
+  prepareNotes();
+  resetFrom(0);
+  setupMidi();
+  $('timeTotal').textContent = fmt(duration);
+  $('loading').close();
+  $('playBtn').disabled = false;
+  requestAnimationFrame(frame);
+}
+const saveSong = () => store.set('song.' + jobId, song);
+
+// sum all backing stems into one buffer (less memory, one source to start)
+function mixDown(list) {
+  if (!list.length) return null;
+  const len = Math.max(...list.map(b => b.length)), out = ctx.createBuffer(2, len, list[0].sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const dst = out.getChannelData(c);
+    for (const b of list) {
+      const src = b.getChannelData(Math.min(c, b.numberOfChannels - 1));
+      for (let i = 0; i < src.length; i++) dst[i] += src[i];
+    }
+  }
+  return out;
+}
+
+// ---------- notes, hands, parts, chords ----------
+function handOf(n) {
+  if (song.handBy === 'track' && chart.hands && (n.part === chart.hands.right || n.part === chart.hands.left))
+    return n.part === chart.hands.right ? 'R' : 'L';
+  return n.p >= settings.split ? 'R' : 'L';
+}
+const handPlayed = h => settings.hands === 'both' || (settings.hands === 'right') === (h === 'R');
+
+function prepareNotes() {
+  const lastAt = {}, hidden = new Set(song.hidden);
+  notes = chart.notes.map(n => ({ ...n, state: null, target: false }));
+  for (const n of notes) {
+    n.hand = handOf(n);
+    n.show = !hidden.has(n.part);
+    n.accomp = !n.show || !handPlayed(n.hand);   // what the synth plays in "Other part" mode
+    // transcription sometimes doubles a note; one key press should cover both
+    const dup = lastAt[n.p] !== undefined && n.t - lastAt[n.p] < GROUP_WIN;
+    if (n.show) lastAt[n.p] = n.t;
+    n.target = n.show && !dup && handPlayed(n.hand);
+  }
+  targets = notes.filter(n => n.target);
+  groups = [];
+  for (const n of targets) {
+    const g = groups[groups.length - 1];
+    if (g && n.t - g.t <= GROUP_WIN) g.notes.push(n); else groups.push({ t: n.t, notes: [n] });
+  }
+  const ps = notes.filter(n => n.show).map(n => n.p);
+  if (settings.keys === '88' || !ps.length) { keyLo = 21; keyHi = 108; }
+  else {
+    keyLo = Math.floor((Math.min(...ps) - 1) / 12) * 12;      // down to a C
+    keyHi = Math.ceil((Math.max(...ps) + 2) / 12) * 12 - 1;   // up to a B
+    while (keyHi - keyLo < 47) { if (keyLo >= 33) keyLo -= 12; else keyHi += 12; }
+    keyLo = Math.max(21, keyLo); keyHi = Math.min(108, keyHi);
+  }
+  keyGeo = {};
+  $('split').disabled = song.handBy === 'track' && !!chart.hands;
+  updateLegend();
+}
+
+function updateLegend() {
+  const sw = c => `<i style="background:${c}"></i>`;
+  const parts = [];
+  if (settings.hands !== 'left') parts.push(`<span>${sw(COL.R)}Right hand</span>`);
+  if (settings.hands !== 'right') parts.push(`<span>${sw(COL.L)}Left hand</span>`);
+  if (settings.hands !== 'both') parts.push(`<span>${sw('#44444e')}Not scored</span>`);
+  parts.push(`<span>${sw(COL.hit)}Hit</span>`);
+  $('legend').innerHTML = parts.join('');
+}
+
+function freshStats(from) { return { from, score: 0, combo: 0, maxCombo: 0, perfect: 0, good: 0, ok: 0, miss: 0, wrong: 0, deltas: [], errs: [] }; }
+
+// clear judgements from time t on; earlier notes don't count
+function resetFrom(t) {
+  for (const n of targets) n.state = n.t < t - 0.01 ? 'skip' : null;
+  stats = freshStats(t);
+  missPtr = 0; waitIdx = 0;
+  cleanRun = t <= 0.05 && loopA === null;
+  flashes = []; sparks = [];
+  resetSchedulers(t);
+  updateHud();
+}
+
+function lowerBound(arr, t, key = x => x.t) {
+  let lo = 0, hi = arr.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (key(arr[m]) < t) lo = m + 1; else hi = m; }
+  return lo;
+}
+
+// ---------- clocks ----------
+// Context time that is reaching the speakers at performance-clock time `perf` (ms).
+function ctxAtPerf(perf) {
+  const ts = ctx.getOutputTimestamp ? ctx.getOutputTimestamp() : null;
+  if (ts && ts.performanceTime > 0) return ts.contextTime + (perf - ts.performanceTime) / 1000;
+  return ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) + (perf - performance.now()) / 1000;
+}
+// song time runs at `rate` (only MIDI-only songs can be slowed; audio would change pitch)
+function songAt(perf) { return playing ? offset + (ctxAtPerf(perf) - startedAt) * rate : offset; }
+function songNow() { return songAt(performance.now()); }
+const toCtx = t => startedAt + (t - offset) / rate;
+
+// ---------- transport ----------
+function stopSources() { srcs.forEach(s => { try { s.stop(); } catch {} }); srcs = []; }
+
+function setPlayLabel() {
+  $('playBtn').innerHTML = playing || waiting ? icon('pause') + 'Pause' : icon('play') + (offset > 0.05 && offset < duration - 0.2 ? 'Resume' : 'Start');
+}
+function playFrom(from, lead = LEAD_IN) {
+  stopSources();
+  const when = ctx.currentTime + 0.06;
+  offset = from - lead * rate; startedAt = when;
+  if (rate === 1) {
+    for (const [buf, gain] of [[backing, backingGain], [guide, guideGain]]) {
+      if (!buf) continue;
+      const skip = Math.max(0, offset), delay = Math.max(0, -offset);
+      if (skip >= buf.duration) continue;
+      const s = ctx.createBufferSource(); s.buffer = buf; s.connect(gain);
+      s.start(when + delay, skip);
+      srcs.push(s);
+    }
+  }
+  resetSchedulers(Math.max(0, offset), lead === 0);  // resuming from wait mode: let ringing notes finish
+  playing = true; waiting = false; setPlayLabel();
+}
+function pause() {
+  if (playing) offset = Math.max(0, songNow());
+  stopSources(); stopVoices(); playing = false; waiting = false; setPlayLabel();
+}
+async function togglePlay() {
+  await ctx.resume();
+  if (playing || waiting) return pause();
+  if (offset >= duration - 0.2) { const s = loopA ?? 0; resetFrom(s); offset = s; }
+  playFrom(Math.max(0, offset));
+}
+function seekTo(t) {
+  t = Math.max(0, Math.min(t, duration - 0.1));
+  const was = playing || waiting;
+  pause(); resetFrom(t); offset = t;
+  if (was) playFrom(t); else setPlayLabel();
+}
+
+// ---------- synth + metronome ----------
+function resetSchedulers(t, keepVoices = false) {
+  if (!chart) return;
+  if (!keepVoices) stopVoices();
+  synthIdx = lowerBound(notes, t - 0.001);
+  metroIdx = lowerBound(chart.beats || [], t - 0.001, x => x);
+}
+function stopVoices() { voices.forEach(o => { try { o.stop(); } catch {} }); voices = []; }
+function track(o) { voices.push(o); o.onended = () => { voices = voices.filter(v => v !== o); }; }
+
+function playTone(p, v, when, dur, dest) {
+  const f = 440 * Math.pow(2, (p - 69) / 12);
+  const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), h = ctx.createGain(), lp = ctx.createBiquadFilter(), env = ctx.createGain();
+  o1.type = 'triangle'; o1.frequency.value = f;
+  o2.type = 'sine'; o2.frequency.value = f * 2; h.gain.value = 0.25;
+  lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f * 7);
+  const peak = 0.05 + (v / 127) * 0.18, len = Math.min(dur, 3) + 0.25, knee = Math.min(0.25, len * 0.5);
+  env.gain.setValueAtTime(0, when);
+  env.gain.linearRampToValueAtTime(peak, when + 0.005);
+  env.gain.exponentialRampToValueAtTime(peak * 0.45, when + knee);
+  env.gain.exponentialRampToValueAtTime(0.0006, when + len);
+  o1.connect(lp); o2.connect(h); h.connect(lp); lp.connect(env); env.connect(dest);
+  o1.start(when); o2.start(when); o1.stop(when + len + 0.05); o2.stop(when + len + 0.05);
+  track(o1); track(o2);
+}
+function playClick(when, accent) {
+  const o = ctx.createOscillator(), env = ctx.createGain();
+  o.frequency.value = accent ? 1600 : 1050;
+  env.gain.setValueAtTime(accent ? 0.5 : 0.32, when); env.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
+  o.connect(env); env.connect(metroGain); o.start(when); o.stop(when + 0.06); track(o);
+}
+// which synth bus a note goes to, or null when it should stay silent
+function synthBus(n) {
+  if (n.accomp) return song.accompSynth > 0 ? accompSynthGain : null;
+  if (settings.mode === 'wait') return null;          // in Wait mode you play these yourself
+  return song.guideSynth > 0 ? guideSynthGain : null;
+}
+
+function schedule() {
+  if (!playing) return;
+  let limit = songNow() + 0.15 * rate;
+  if (settings.mode === 'wait') { const g = groups[waitIdx]; if (g) limit = Math.min(limit, g.t - 0.0005); }
+  while (synthIdx < notes.length && notes[synthIdx].t < limit) {
+    const n = notes[synthIdx++], at = toCtx(n.t), dest = synthBus(n);
+    if (dest && at >= ctx.currentTime - 0.03) playTone(n.p, n.v, Math.max(at, ctx.currentTime), n.d / rate, dest);
+  }
+  const beats = chart.beats || [], bars = new Set(chart.bars || []);
+  while (metroIdx < beats.length && beats[metroIdx] < limit) {
+    const b = beats[metroIdx++], at = toCtx(b);
+    if (settings.metro && at >= ctx.currentTime - 0.02) playClick(Math.max(at, ctx.currentTime), bars.has(b));
+  }
+}
+
+// ---------- judging ----------
+function judge(n, kind, delta) {
+  n.state = kind;
+  stats[kind]++;
+  stats.combo++; stats.maxCombo = Math.max(stats.maxCombo, stats.combo);
+  stats.score += { perfect: 100, good: 60, ok: 50 }[kind] + Math.min(stats.combo, 50);
+  if (delta !== undefined) stats.deltas.push(delta);
+  if (kind === 'good') stats.errs.push({ t: n.t, w: 0.3 });
+  const color = kind === 'perfect' ? COL.hit : kind === 'good' ? COL.R : COL.L;
+  flash(kind === 'perfect' ? 'Perfect' : kind === 'good' ? (delta < 0 ? 'Early' : 'Late') : 'OK', color, n.p);
+  burst(n.p, kind === 'good' ? '#9cc9ff' : COL.hit, kind === 'perfect' ? 16 : 9);
+  glow.set(n.p, { until: performance.now() + 220, color });
+  const c = stats.combo;
+  if (c === 10 || c === 25 || c === 50 || c % 100 === 0) flash(`${c} combo!`, COL.hit, null, 1000);
+  updateHud();
+}
+function missNote(n) {
+  n.state = 'miss'; stats.miss++; stats.combo = 0; stats.errs.push({ t: n.t, w: 1 });
+  flash('Miss', '#ff6b6b', n.p); updateHud();
+}
+function wrongNote(p, t) {
+  stats.wrong++;
+  if (t !== undefined) stats.errs.push({ t, w: 0.6 });
+  if (settings.mode === 'play') stats.combo = 0;
+  held.set(p, 'wrong'); updateHud();
+}
+
+function noteOn(p, perf) {
+  if (calibrating) return calibTap(perf);
+  held.set(p, 'free');
+  if (!chart) return;
+  if (waiting) {
+    const g = groups[waitIdx], n = g && g.notes.find(n => !n.state && n.p === p);
+    if (!n) return wrongNote(p, offset);
+    judge(n, 'ok'); held.set(p, 'ok');
+    if (g.notes.every(n => n.state)) { waitIdx++; playFrom(g.t, 0); }
+    return;
+  }
+  if (!playing) return;
+  const tj = songAt(perf) - (calibMs / 1000) * rate;
+  if (tj < -0.2 * rate) return;            // during the count-in
+  const early = (settings.mode === 'wait' ? WAIT_EARLY : GOOD) * rate;
+  let best = null;
+  for (let i = lowerBound(targets, tj - GOOD * rate); i < targets.length && targets[i].t <= tj + early; i++) {
+    const n = targets[i];
+    if (n.p === p && !n.state && (!best || Math.abs(n.t - tj) < Math.abs(best.t - tj))) best = n;
+  }
+  if (!best) return wrongNote(p, tj);
+  const d = (tj - best.t) / rate;          // in real seconds
+  judge(best, settings.mode === 'wait' ? 'ok' : Math.abs(d) <= PERFECT ? 'perfect' : 'good', d);
+  held.set(p, 'ok');
+}
+function noteOff(p) { held.delete(p); }
+
+function checkMisses(t) {
+  const tj = t - (calibMs / 1000) * rate;
+  while (missPtr < targets.length) {
+    const n = targets[missPtr];
+    if (n.state) { missPtr++; continue; }
+    if (n.t < tj - GOOD * rate) { missNote(n); missPtr++; } else break;
+  }
+}
+function checkWait(t) {
+  while (waitIdx < groups.length && groups[waitIdx].notes.every(n => n.state)) waitIdx++;
+  const g = groups[waitIdx];
+  if (g && t >= g.t) { stopSources(); offset = g.t; playing = false; waiting = true; }
+}
+
+// ---------- main loop ----------
+function frame() {
+  if (playing) {
+    const t = songNow();
+    if (settings.mode === 'wait') checkWait(t); else checkMisses(t);
+    schedule();
+    if (loopA !== null && loopB !== null && t >= loopB + (GOOD + calibMs / 1000) * rate) loopWrap();
+    else if (t >= duration + 0.3) finish();
+  }
+  draw(playing ? songNow() : offset);
+  updateStartCard();
+  requestAnimationFrame(frame);
+}
+
+function loopWrap() {
+  const judged = stats.perfect + stats.good + stats.ok + stats.miss;
+  const acc = accuracy();
+  let msg = judged ? `Pass: ${acc}%` : 'Loop';
+  if (judged && song.autoSpeed && isMidiSong && rate < 1 && acc >= 90) {
+    const next = SPEEDS.find(s => s > rate + 0.001) ?? 1;
+    setSpeed(next, false);
+    msg += ` → ${Math.round(next * 100)}% speed`;
+  }
+  flash(msg, COL.hit, null, 1600);
+  const keep = flashes.slice(-1);
+  resetFrom(loopA); flashes = keep;
+  playFrom(loopA, 1);
+}
+
+function accuracy() {
+  if (settings.mode === 'wait') return stats.ok + stats.wrong ? Math.round(stats.ok / (stats.ok + stats.wrong) * 100) : 0;
+  const judged = stats.perfect + stats.good + stats.ok + stats.miss;
+  return judged ? Math.round((stats.perfect + stats.ok + stats.good * 0.6) / judged * 100) : 0;
+}
+const gradeOf = acc => acc >= 95 ? 'S' : acc >= 88 ? 'A' : acc >= 75 ? 'B' : acc >= 60 ? 'C' : 'D';
+const starsOf = acc => acc >= 90 ? 3 : acc >= 75 ? 2 : acc >= 50 ? 1 : 0;
+const GRADE_COL = { S: '#ffd166', A: '#3ddc97', B: '#4ea8ff', C: '#c9a0ff', D: '#ff6b6b' };
+
+// ---------- results ----------
+function finish() {
+  const endAt = Math.min(songNow(), duration);
+  pause(); offset = duration; setPlayLabel();
+  const acc = accuracy(), grade = gradeOf(acc), stars = starsOf(acc);
+  const total = stats.perfect + stats.good + stats.ok + stats.miss;
+  $('resGrade').textContent = grade; $('resGrade').style.color = GRADE_COL[grade];
+  $('resStars').innerHTML = [0, 1, 2].map(i => icon('star', i < stars ? 'on' : '')).join('');
+  $('resStars').setAttribute('aria-label', `${stars} of 3 stars`);
+  const rows = settings.mode === 'wait'
+    ? [['Accuracy', acc + '%'], ['Notes played', stats.ok], ['Wrong notes', stats.wrong], ['Max combo', stats.maxCombo]]
+    : [['Score', stats.score], ['Accuracy', acc + '%'], ['Perfect', stats.perfect], ['Good', stats.good],
+       ['Miss', stats.miss], ['Wrong notes', stats.wrong], ['Max combo', stats.maxCombo]];
+  $('resStats').innerHTML = rows.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
+
+  let best = '';
+  if (rate < 1) best = `Practised at ${Math.round(rate * 100)}% speed. Play at 100% to set a best score.`;
+  else if (settings.mode !== 'play') best = 'Wait mode: great for learning. Switch to Play to set a best score.';
+  else if (!cleanRun) best = 'Practice run (started mid-song or looped), so it is not saved as a best score.';
+  else if (total) {
+    const key = `best.${jobId}.${settings.hands}`, prev = store.get(key, null);
+    if (!prev || stats.score > prev.score) {
+      store.set(key, { score: stats.score, acc, grade, stars });
+      best = prev ? `New best! Up from ${prev.score} (${prev.acc}%)` : 'First full run: saved as your best.';
+    } else best = `Your best: ${prev.score} (${prev.acc}%, ${prev.grade || gradeOf(prev.acc)})`;
+    const sum = store.get('bestSummary.' + jobId, null);
+    if (!sum || stars > sum.stars || (stars === sum.stars && acc > sum.acc)) store.set('bestSummary.' + jobId, { stars, acc, grade });
+  }
+  $('resBest').textContent = best;
+  $('resTitle').textContent = loopB !== null ? 'Section complete' : settings.mode === 'wait' ? 'Practice complete' : 'Song complete';
+  buildTrouble(stats.from, Math.max(stats.from + 1, endAt));
+  $('results').showModal();
+}
+
+// split the played range into bars (or 4 s chunks) and find where the mistakes cluster
+let troubleSpot = null;
+function buildTrouble(from, to) {
+  let edges = (chart.bars || []).filter(b => b > from + 0.05 && b < to - 0.05);
+  if (edges.length < 2 || edges.length > 120) { edges = []; for (let t = from + 4; t < to - 1; t += 4) edges.push(t); }
+  const bounds = [from, ...edges, to];
+  const segs = bounds.slice(0, -1).map((a, i) => ({ a, b: bounds[i + 1], e: 0 }));
+  for (const err of stats.errs) { const s = segs.find(s => err.t >= s.a && err.t < s.b); if (s) s.e += err.w; }
+  const max = Math.max(1, ...segs.map(s => s.e));
+  $('resStrip').innerHTML = segs.map(s => {
+    const k = s.e / max, col = s.e === 0 ? '#2e6b52' : `hsl(${Math.round(45 - 45 * k)}, 80%, ${55 - 12 * k}%)`;
+    return `<span style="background:${col}" title="${fmt(s.a)}-${fmt(s.b)}: ${s.e ? Math.round(s.e * 10) / 10 + ' mistakes' : 'clean'}"></span>`;
+  }).join('');
+  $('stripFrom').textContent = fmt(from); $('stripTo').textContent = fmt(to);
+  $('resStripBox').hidden = segs.length < 2;
+  // worst segment; if it is very short, add whichever neighbour had more mistakes
+  let bestI = -1, bestE = 0;
+  segs.forEach((s, i) => { if (s.e > bestE) { bestE = s.e; bestI = i; } });
+  troubleSpot = null;
+  if (bestI >= 0 && bestE >= 1.5) {
+    let a = segs[bestI].a, b = segs[bestI].b;
+    if (b - a < 2.5) {
+      const prev = segs[bestI - 1], next = segs[bestI + 1];
+      if (prev && (!next || prev.e > next.e)) a = prev.a; else if (next) b = next.b;
+    }
+    troubleSpot = { a: Math.max(0, a - 0.3), b };
+    const bars = chart.bars || [];
+    const barNo = t => lowerBound(bars, t + 0.01, x => x);
+    $('troubleTxt').textContent = bars.length > 2 ? `Most mistakes: bars ${barNo(a)}–${barNo(b) - 1} (${fmt(a)}–${fmt(b)})` : `Most mistakes: ${fmt(a)}–${fmt(b)}`;
+  }
+  $('trouble').hidden = !troubleSpot;
+}
+$('troubleBtn').onclick = () => {
+  loopA = troubleSpot.a; loopB = troubleSpot.b; showLoop();
+  if (isMidiSong && rate > 0.75) setSpeed(0.75, false);
+  $('results').close('loop');
+};
+$('results').addEventListener('close', () => {
+  const v = $('results').returnValue;
+  $('results').returnValue = '';
+  if (v === 'again' || v === 'loop') { const s = loopA ?? 0; resetFrom(s); offset = s; togglePlay(); }
+});
+
+// ---------- drawing ----------
+const cv = $('cv'), g = cv.getContext('2d');
+
+function buildKeys(W) {
+  let whites = 0;
+  for (let p = keyLo; p <= keyHi; p++) if (!isBlack(p)) whites++;
+  const ww = W / whites;
+  keyGeo = { W, ww };
+  let wi = 0;
+  for (let p = keyLo; p <= keyHi; p++) {
+    if (isBlack(p)) keyGeo[p] = { x: wi * ww - ww * 0.3, w: ww * 0.6, black: true };
+    else { keyGeo[p] = { x: wi * ww, w: ww, black: false }; wi++; }
+  }
+}
+
+function flash(text, color, p, ms = 450) { flashes.push({ text, color, p, until: performance.now() + ms, ms }); }
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function burst(p, color, count) {
+  const k = keyGeo[p]; if (!k || reduceMotion.matches) return;
+  const H = cv.clientHeight, x = k.x + k.w / 2, y = H - KB_H;
+  for (let i = 0; i < count; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 120 + Math.random() * 260;
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.35 + Math.random() * 0.35, age: 0, color });
+  }
+}
+
+function draw(t) {
+  const now = performance.now(), dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  if (keyGeo.W !== W) buildKeys(W);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const span = settings.look * rate, hitY = H - KB_H, pps = hitY / span, y = tt => hitY - (tt - t) * pps;
+
+  // lanes: shade black-key columns, mark each C
+  for (let p = keyLo; p <= keyHi; p++) {
+    const k = keyGeo[p];
+    if (k.black) { g.fillStyle = '#121216'; g.fillRect(k.x, 0, k.w, hitY); }
+    else if (p % 12 === 0) { g.fillStyle = '#1f1f25'; g.fillRect(k.x, 0, 1, hitY); }
+  }
+  // bar lines with bar numbers
+  const bars = chart.bars || [];
+  if (bars.length) {
+    g.font = '10px system-ui'; g.textAlign = 'right';
+    for (let i = lowerBound(bars, t - 0.2, x => x); i < bars.length && bars[i] <= t + span; i++) {
+      const by = y(bars[i]);
+      g.fillStyle = '#ffffff12'; g.fillRect(0, by, W, 1);
+      g.fillStyle = '#ffffff40'; g.fillText(String(i + 1), W - 6, by - 3);
+    }
+  }
+  // split marker (only when hands come from the split key)
+  const sk = keyGeo[settings.split];
+  if (sk && settings.split > keyLo && !(song.handBy === 'track' && chart.hands)) { g.fillStyle = '#ffffff14'; g.fillRect(sk.x - 1, 0, 2, hitY); }
+  // loop region
+  if (loopA !== null && loopB !== null) {
+    g.fillStyle = 'rgba(255,209,102,.05)';
+    const ya = y(loopA), yb = y(loopB);
+    g.fillRect(0, Math.max(0, yb), W, Math.min(hitY, ya) - Math.max(0, yb));
+  }
+
+  // falling notes
+  const sounding = new Map();
+  g.textAlign = 'center';
+  for (const n of notes) {
+    if (n.t > t + span) break;
+    if (!n.show || n.t + n.d < t - 0.3) continue;
+    const k = keyGeo[n.p]; if (!k) continue;
+    if (n.t <= t && t < n.t + n.d && n.target) sounding.set(n.p, n.hand === 'R' ? COL.R : COL.L);
+    const top = Math.max(0, y(n.t + n.d)), bot = Math.min(hitY, y(n.t));
+    if (bot <= top) continue;
+    let col;
+    if (!n.target) col = COL.off;
+    else if (n.state === 'perfect' || n.state === 'good' || n.state === 'ok') col = COL.hit;
+    else if (n.state === 'miss') col = COL.miss;
+    else if (n.state === 'skip') col = COL.skip;
+    else col = COL[n.hand + (k.black ? 'b' : '')];
+    g.fillStyle = col;
+    const w = Math.max(3, k.w - 3), h = Math.max(3, bot - top);
+    g.beginPath(); g.roundRect(k.x + 1.5, top, w, h, 4); g.fill();
+    if (settings.noteNames && n.target && !n.state && w >= 13 && h >= 15 && bot > 14) {
+      g.fillStyle = '#0b0b0dcc'; g.font = `700 ${Math.min(12, w * 0.55)}px system-ui`;
+      g.fillText(NAMES[n.p % 12], k.x + 1.5 + w / 2, bot - 4);
+    }
+  }
+
+  // hit line + key glow
+  g.fillStyle = 'rgba(192,51,77,.35)'; g.fillRect(0, hitY - 3, W, 6);
+  g.fillStyle = '#e5566f'; g.fillRect(0, hitY - 1, W, 2);
+  for (const [p, gl] of glow) {
+    if (gl.until < now) { glow.delete(p); continue; }
+    const k = keyGeo[p]; if (!k) continue;
+    const a = (gl.until - now) / 220, grad = g.createLinearGradient(0, hitY - 70, 0, hitY);
+    grad.addColorStop(0, gl.color + '00'); grad.addColorStop(1, gl.color + Math.round(a * 170).toString(16).padStart(2, '0'));
+    g.fillStyle = grad; g.fillRect(k.x - 2, hitY - 70, k.w + 4, 70);
+  }
+
+  // keyboard
+  const keyColor = p => {
+    const h = held.get(p);
+    if (h === 'ok') return COL.hit;
+    if (h === 'wrong') return '#ff6b6b';
+    if (h === 'free') return '#9aa0ff';
+    return sounding.get(p) || null;
+  };
+  for (let p = keyLo; p <= keyHi; p++) {
+    const k = keyGeo[p]; if (k.black) continue;
+    g.fillStyle = keyColor(p) || '#e9e9ee';
+    g.fillRect(k.x + 0.5, hitY + 2, k.w - 1, KB_H - 4);
+    if (p % 12 === 0) { g.fillStyle = '#6b6b75'; g.font = '10px system-ui'; g.textAlign = 'center'; g.fillText(noteName(p), k.x + k.w / 2, H - 8); }
+  }
+  for (let p = keyLo; p <= keyHi; p++) {
+    const k = keyGeo[p]; if (!k.black) continue;
+    g.fillStyle = keyColor(p) || '#1a1a1f';
+    g.fillRect(k.x, hitY + 2, k.w, (KB_H - 4) * 0.62);
+  }
+
+  // sparks
+  sparks = sparks.filter(s => (s.age += dt) < s.life);
+  for (const s of sparks) {
+    s.vy += 600 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    g.globalAlpha = 1 - s.age / s.life; g.fillStyle = s.color;
+    g.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
+  }
+  g.globalAlpha = 1;
+
+  // judgement popups
+  flashes = flashes.filter(f => f.until > now);
+  g.textAlign = 'center';
+  for (const f of flashes) {
+    const age = 1 - (f.until - now) / f.ms;
+    g.globalAlpha = 1 - age * age;
+    g.fillStyle = f.color;
+    if (f.p === null) { g.font = `800 ${34 + (1 - age) * 6}px system-ui`; g.fillText(f.text, W / 2, hitY * 0.42); }
+    else { const k = keyGeo[f.p]; if (k) { g.font = '700 13px system-ui'; g.fillText(f.text, k.x + k.w / 2, hitY - 14 - age * 24); } }
+  }
+  g.globalAlpha = 1;
+
+  // count-in
+  if (playing && t < 0) { g.fillStyle = '#ffffff'; g.font = '800 64px system-ui'; g.fillText(String(Math.ceil(-t / rate)), W / 2, hitY * 0.45); }
+
+  // transport
+  const shown = Math.max(0, Math.min(t, duration));
+  if (!seekDragging) {
+    $('timeNow').textContent = fmt(shown);
+    setRange($('seek'), Math.round(shown / duration * 1000));
+  }
+  let wait = '';
+  if (waiting && groups[waitIdx]) {
+    const left = groups[waitIdx].notes.filter(n => !n.state).map(n => noteName(n.p));
+    wait = `<div class="help">${icon('hourglass')} Waiting for you &mdash; play</div><div class="big">${left.join('  ')}</div>`;
+  }
+  if (wait !== lastWait) { $('waitbox').innerHTML = wait; lastWait = wait; }
+}
+let lastWait = '';
+function fmt(s) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
+
+function updateHud() {
+  $('score').textContent = settings.mode === 'wait' ? `${stats.ok} notes` : stats.score;
+  const mult = Math.min(stats.combo, 50);
+  $('combo').textContent = stats.combo >= 5 ? `${stats.combo} combo` + (settings.mode === 'play' ? ` · +${mult} bonus` : '') : '';
+  const judged = stats.perfect + stats.good + stats.ok + stats.miss + (settings.mode === 'wait' ? stats.wrong : 0);
+  $('acc').textContent = judged ? accuracy() + '%' : '-';
+  $('nPerfect').textContent = stats.perfect; $('nGood').textContent = stats.good;
+  $('nMiss').textContent = stats.miss; $('nWrong').textContent = stats.wrong;
+  const d = stats.deltas.slice(-30);
+  if (d.length >= 5) {
+    const avg = Math.round(d.reduce((a, b) => a + b, 0) / d.length * 1000);
+    $('timing').textContent = Math.abs(avg) < 10 ? 'Timing: right on the beat' : `Timing: ${Math.abs(avg)} ms ${avg > 0 ? 'late' : 'early'} on average`;
+  } else $('timing').textContent = '';
+}
+
+// "Ready?" card: visible whenever the song is stopped
+let cardState = '';
+function updateStartCard() {
+  const stopped = !playing && !waiting && !$('results').open;
+  const fresh = offset <= 0.05 || offset >= duration - 0.2;
+  const state = `${stopped}|${fresh}|${midiCount}|${calibrated}|${calibMs}|${settings.hands}`;
+  if (state === cardState) return;
+  cardState = state;
+  const card = $('startCard');
+  card.hidden = !stopped;
+  card.classList.toggle('compact', !fresh);
+  $('startTitle').textContent = fresh ? 'Ready to play?' : 'Paused';
+  $('bigStart').innerHTML = icon('play') + (fresh ? 'Start' : 'Resume');
+  $('stepMidi').classList.toggle('done', midiCount > 0);
+  $('stepCal').classList.toggle('done', calibrated);
+  $('stepCalTxt').textContent = calibrated ? `Done (${calibMs} ms). Redo it if hits feel early or late.` : 'Tap along to a click once so scoring is fair.';
+  const b = store.get(`best.${jobId}.${settings.hands}`, null);
+  $('bestLine').innerHTML = b ? `Your best (${settings.hands === 'both' ? 'both hands' : settings.hands + ' hand'}): ${[0, 1, 2].map(i => icon('star', i < (b.stars || 0) ? 'on' : '')).join('')} <b>${b.grade || gradeOf(b.acc)}</b> &middot; ${b.acc}% &middot; ${b.score} pts` : 'No best score yet for this song.';
+}
+
+// ---------- controls ----------
+function setRange(el, v) {
+  if (v !== undefined) el.value = v;
+  el.style.setProperty('--attr-min', el.min || 0);
+  el.style.setProperty('--attr-max', el.max || 100);
+  el.style.setProperty('--control-value', el.value);
+}
+function bindRadios(name, obj, key, onChange, num = false) {
+  for (const r of document.querySelectorAll(`input[name=${name}]`)) {
+    r.checked = String(obj[key]) === r.value;
+    r.onchange = () => { obj[key] = num ? +r.value : r.value; onChange(); store.set('settings', settings); saveSong(); r.blur(); };
+  }
+}
+function bindSlider(id, obj, key) {
+  const el = $(id), num = $(id.replace('Vol', 'Num'));
+  const show = () => { const pct = Math.round(el.value * 100) + '%'; if (num) num.textContent = pct; el.setAttribute('aria-valuetext', pct); setRange(el); };
+  el.value = obj[key]; show();
+  el.oninput = () => { obj[key] = +el.value; show(); applyVolumes(); store.set('settings', settings); saveSong(); };
+}
+
+function initControls() {
+  const sp = $('split');
+  for (let p = 48; p <= 72; p++) sp.add(new Option(noteName(p) + (p === 60 ? ' (middle C)' : ''), p));
+  sp.value = settings.split;
+
+  const rejudge = () => { prepareNotes(); resetFrom(Math.max(0, playing ? songNow() : offset)); };
+  bindRadios('mode', settings, 'mode', () => { if (waiting) playFrom(offset, 0); rejudge(); });
+  bindRadios('hands', settings, 'hands', rejudge);
+  bindRadios('look', settings, 'look', () => {}, true);
+  bindRadios('keys', settings, 'keys', prepareNotes);
+  bindRadios('handBy', song, 'handBy', rejudge);
+  sp.onchange = () => { settings.split = +sp.value; rejudge(); store.set('settings', settings); };
+  $('noteNames').checked = settings.noteNames;
+  $('noteNames').onchange = e => { settings.noteNames = e.target.checked; store.set('settings', settings); };
+  $('metro').checked = settings.metro;
+  $('metro').onchange = e => { settings.metro = e.target.checked; store.set('settings', settings); };
+
+  // sound rows that apply to this song
+  $('backingRow').hidden = !backing; $('guideRow').hidden = !guide;
+  $('metroRow').hidden = !(chart.beats && chart.beats.length);
+  bindSlider('backingVol', settings, 'backing'); bindSlider('guideVol', settings, 'guide'); bindSlider('metroVol', settings, 'metroVol');
+  bindSlider('guideSynthVol', song, 'guideSynth'); bindSlider('accompSynthVol', song, 'accompSynth');
+
+  // parts list (MIDI files with several tracks)
+  const parts = chart.parts || [];
+  $('partsSec').hidden = parts.length < 2;
+  $('handByRow').hidden = !chart.hands;
+  $('partsList').innerHTML = parts.map(p => {
+    const role = chart.hands ? (p.id === chart.hands.right ? ' — right hand' : p.id === chart.hands.left ? ' — left hand' : '') : '';
+    return `<label class="chk"><input type="checkbox" data-part="${p.id}" ${song.hidden.includes(p.id) ? '' : 'checked'}>
+      <span>${p.name.replace(/[<>&]/g, '')}<small>${role} &middot; ${p.count} notes</small></span></label>`;
+  }).join('');
+  $('partsList').onchange = e => {
+    const id = +e.target.dataset.part;
+    song.hidden = e.target.checked ? song.hidden.filter(x => x !== id) : [...song.hidden, id];
+    saveSong(); rejudge();
+  };
+
+  // speed: MIDI-only songs (audio would need time-stretching)
+  const spd = $('speed');
+  SPEEDS.forEach(s => spd.add(new Option(Math.round(s * 100) + '%', s)));
+  spd.value = String(rate);
+  spd.disabled = !isMidiSong;
+  spd.title = isMidiSong ? 'Slow the song down to learn it' : 'Slowing down is available for imported MIDI songs';
+  $('autoSpeed').disabled = !isMidiSong;
+  $('autoSpeed').setAttribute('aria-pressed', !!song.autoSpeed);
+  spd.onchange = () => { setSpeed(+spd.value, true); spd.blur(); };
+  $('autoSpeed').onclick = e => { song.autoSpeed = !song.autoSpeed; e.currentTarget.setAttribute('aria-pressed', song.autoSpeed); saveSong(); };
+
+  applyVolumes(); showLatency();
+  $('midiIn').onchange = e => { settings.midiIn = e.target.value; store.set('settings', settings); };
+
+  $('playBtn').onclick = togglePlay;
+  $('bigStart').onclick = togglePlay;
+  $('restart').onclick = () => seekTo(loopA ?? 0);
+
+  const seek = $('seek');
+  setRange(seek);
+  seek.addEventListener('pointerdown', () => { seekDragging = true; });
+  // a click that doesn't change the value fires no "change", so release the drag state here too
+  for (const ev of ['pointerup', 'pointercancel']) seek.addEventListener(ev, () => setTimeout(() => { seekDragging = false; }, 0));
+  seek.oninput = () => { setRange(seek); $('timeNow').textContent = fmt(seek.value / 1000 * duration); if (!seekDragging) seekTo(seek.value / 1000 * duration); };
+  seek.onchange = () => { seekDragging = false; seekTo(seek.value / 1000 * duration); seek.blur(); };
+
+  $('setA').onclick = () => { loopA = Math.max(0, playing ? songNow() : offset); if (loopB !== null && loopB <= loopA + 0.5) loopB = null; showLoop(); };
+  $('setB').onclick = () => {
+    const t = playing ? songNow() : offset;
+    if (loopA === null) loopA = 0;
+    if (t > loopA + 0.5) { loopB = t; showLoop(); seekTo(loopA); }
+  };
+  $('clearLoop').onclick = () => { loopA = loopB = null; showLoop(); };
+}
+function setSpeed(s, restart) {
+  if (!isMidiSong) return;
+  const was = restart && (playing || waiting);
+  if (was) pause();                 // freezes the position using the old speed
+  rate = s; song.speed = s; saveSong();
+  $('speed').value = String(s);
+  if (was) playFrom(offset);
+}
+function applyVolumes() {
+  const set = (gn, v) => gn && gn.gain.setTargetAtTime(v, ctx.currentTime, 0.02);
+  set(backingGain, settings.backing); set(guideGain, settings.guide); set(metroGain, settings.metroVol);
+  set(guideSynthGain, song.guideSynth); set(accompSynthGain, song.accompSynth);
+}
+function showLoop() {
+  const el = $('seekLoop');
+  $('setA').setAttribute('aria-pressed', loopA !== null);
+  $('setB').setAttribute('aria-pressed', loopB !== null);
+  $('clearLoop').disabled = loopA === null;
+  $('setA').querySelector('span').textContent = loopA !== null ? `Start ${fmt(loopA)}` : 'Set start';
+  $('setB').querySelector('span').textContent = loopB !== null ? `End ${fmt(loopB)}` : 'Set end';
+  if (loopA === null) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.style.left = (loopA / duration * 100) + '%';
+  el.style.width = (((loopB ?? duration) - loopA) / duration * 100) + '%';
+  cleanRun = false;
+}
+function showLatency() { $('latency').textContent = `${calibMs} ms`; $('calibManual').value = calibMs; }
+
+// ---------- MIDI input ----------
+let midi = null;
+async function setupMidi() {
+  if (!navigator.requestMIDIAccess) return setInputs([], 'Browser has no MIDI', 'This browser cannot read MIDI keyboards. Open the page in Chrome or Edge.');
+  if (!isSecureContext) return setInputs([], 'MIDI needs localhost', 'Open http://localhost:8000 on the PC the keyboard is plugged into.');
+  try { midi = await navigator.requestMIDIAccess(); }
+  catch { return setInputs([], 'MIDI blocked', 'MIDI access was blocked. Click the icon in the address bar to allow it, then reload.'); }
+  midi.onstatechange = refreshInputs;
+  refreshInputs();
+}
+function refreshInputs() {
+  const ins = [...midi.inputs.values()].filter(i => i.state !== 'disconnected');
+  ins.forEach(i => { i.onmidimessage = onMidi; });
+  setInputs(ins, ins.length ? '' : 'No keyboard found',
+    ins.length ? `Connected: ${ins.map(i => i.name).join(', ')}` : 'Plug the USB cable into the keyboard\'s USB TO HOST port. Computer keys A-K work meanwhile.');
+}
+function setInputs(ins, label, help) {
+  midiCount = ins.length;
+  const sel = $('midiIn');
+  sel.replaceChildren(new Option(ins.length ? 'All MIDI inputs' : 'None found', ''), ...ins.map(i => new Option(i.name, i.id)));
+  if (ins.some(i => i.id === settings.midiIn)) sel.value = settings.midiIn;
+  $('midiDot').className = 'dot ' + (ins.length ? 'ok' : 'warn');
+  $('midiLabel').textContent = ins.length ? (ins.length === 1 ? ins[0].name : `${ins.length} keyboards`) : label;
+  $('stepMidiTxt').textContent = help;
+}
+function onMidi(e) {
+  const sel = $('midiIn').value;
+  if (sel && e.target.id !== sel) return;
+  const [st, d1, d2] = e.data, cmd = st & 0xf0;
+  const at = e.timeStamp > 0 ? e.timeStamp : performance.now();
+  if (cmd === 0x90 && d2 > 0) noteOn(d1, at);
+  else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) noteOff(d1);
+}
+
+// computer keyboard: Space = start/pause, one octave on A..K, Z/X shift octave
+const QWERTY = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12 };
+let qOct = 60;
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (calibrating && !e.repeat) { e.preventDefault(); noteOn(0, e.timeStamp); return; }
+  if (document.querySelector('dialog:modal') || e.target.matches('input:not([type=radio]):not([type=range]):not([type=checkbox]), select, textarea')) return;
+  if (e.code === 'Space') {
+    if (e.target.matches('button, input[type=checkbox], input[type=radio]')) return;  // let the focused control handle it
+    e.preventDefault(); if (!e.repeat && ctx && chart) togglePlay(); return;
+  }
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z') qOct = Math.max(24, qOct - 12);
+  else if (k === 'x') qOct = Math.min(96, qOct + 12);
+  else if (k in QWERTY && ctx) noteOn(qOct + QWERTY[k], e.timeStamp);
+});
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k in QWERTY) noteOff(qOct + QWERTY[k]); });
+
+// ---------- latency calibration ----------
+const CAL_BEATS = 16, CAL_COUNT_IN = 4, CAL_IV = 0.6;
+const CAL_INTRO = 'You\'ll hear 4 count-in clicks, then 12 more. Press any key on your keyboard exactly on each of the 12.';
+const openCalib = () => {
+  pause();
+  if ($('settings').matches(':popover-open')) $('settings').hidePopover();
+  $('calibMsg').textContent = CAL_INTRO;
+  $('beat').textContent = '';
+  $('calibBox').showModal();
+};
+$('calibOpen').onclick = openCalib;
+$('calibOpen2').onclick = openCalib;
+$('calibBox').addEventListener('close', () => { calibrating = null; $('calibStart').disabled = false; $('beat').className = 'beat'; });
+$('calibManual').onchange = e => { calibMs = Math.round(+e.target.value || 0); calibrated = true; store.set('calibMs', calibMs); showLatency(); };
+$('calibStart').onclick = async () => {
+  await ctx.resume();
+  const t0 = ctx.currentTime + 0.8, clicks = [];
+  for (let i = 0; i < CAL_BEATS; i++) {
+    const at = t0 + i * CAL_IV; clicks.push(at);
+    const o = ctx.createOscillator(), env = ctx.createGain();
+    o.frequency.value = i < CAL_COUNT_IN ? 1500 : 1000;
+    env.gain.setValueAtTime(0.5, at); env.gain.exponentialRampToValueAtTime(0.001, at + 0.06);
+    o.connect(env); env.connect(ctx.destination); o.start(at); o.stop(at + 0.07);
+  }
+  calibrating = { clicks, diffs: [] };
+  $('calibStart').disabled = true;
+  $('calibMsg').textContent = 'Listen to the count-in...';
+  const blink = () => {
+    if (!calibrating) return;
+    const now = ctxAtPerf(performance.now());
+    const i = clicks.findIndex(c => now >= c && now < c + 0.12);
+    $('beat').classList.toggle('on', i >= 0);
+    const passed = clicks.filter(c => now >= c).length;
+    $('beat').textContent = passed === 0 ? '' : passed <= CAL_COUNT_IN ? String(passed) : String(passed - CAL_COUNT_IN);
+    if (passed === CAL_COUNT_IN + 1 && !calibrating.diffs.length) $('calibMsg').textContent = 'Now press a key on every click!';
+    if (now < clicks[clicks.length - 1] + 0.5) requestAnimationFrame(blink); else calibDone();
+  };
+  blink();
+};
+function calibTap(perf) {
+  const t = ctxAtPerf(perf), c = calibrating.clicks;
+  let i = 0; for (let j = 1; j < c.length; j++) if (Math.abs(c[j] - t) < Math.abs(c[i] - t)) i = j;
+  const d = t - c[i];
+  if (i >= CAL_COUNT_IN && Math.abs(d) < CAL_IV / 2) calibrating.diffs.push(d);
+  $('calibMsg').textContent = `Taps counted: ${calibrating.diffs.length} of ${CAL_BEATS - CAL_COUNT_IN}`;
+  $('beat').classList.add('tap'); setTimeout(() => $('beat').classList.remove('tap'), 100);
+}
+function calibDone() {
+  const d = calibrating.diffs.sort((a, b) => a - b);
+  calibrating = null; $('beat').className = 'beat'; $('calibStart').disabled = false;
+  if (d.length < 6) { $('calibMsg').textContent = `Only ${d.length} taps counted. Press "Start clicks" and tap on every click after the count-in.`; return; }
+  const med = d[Math.floor(d.length / 2)];
+  calibMs = Math.round(med * 1000); calibrated = true; store.set('calibMs', calibMs); showLatency();
+  const spread = Math.round((d[Math.floor(d.length * 0.8)] - d[Math.floor(d.length * 0.2)]) * 1000);
+  $('beat').innerHTML = icon('check', 'lg');
+  $('calibMsg').textContent = `Done! Your presses arrive ${Math.abs(calibMs)} ms ${calibMs >= 0 ? 'late' : 'early'}; the game now corrects for that.` +
+    (spread > 40 ? ' Your taps varied quite a bit, so you may want to run it again.' : '');
+}
+
+init().catch(e => fatal('Could not load the song: ' + (e.message || e)));
+</script>
+</body>
+</html>

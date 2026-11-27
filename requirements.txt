@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+demucs
+torch
+torchaudio
+soundfile
+piano_transcription_inference
+audioread
