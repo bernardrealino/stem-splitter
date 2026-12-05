@@ -6,13 +6,15 @@ Run by main.py as a subprocess:
 Prints "PROGRESS <done> <total>" lines so the server can show a progress bar.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
 import numpy as np
 import torch
 
-CHECKPOINT = Path.home() / "piano_transcription_inference_data" / "note_F1=0.9677_pedal_F1=0.9186.pth"
+MODEL_DIR = Path(os.environ.get("PIANO_MODEL_DIR") or Path.home() / "piano_transcription_inference_data")
+CHECKPOINT = MODEL_DIR / "note_F1=0.9677_pedal_F1=0.9186.pth"
 CHECKPOINT_URL = "https://zenodo.org/record/4034264/files/CRNN_note_F1%3D0.9677_pedal_F1%3D0.9186.pth?download=1"
 MIN_CHECKPOINT_BYTES = 1.6e8
 LEAD_IN = 0.5  # seconds of silence prepended before transcription
